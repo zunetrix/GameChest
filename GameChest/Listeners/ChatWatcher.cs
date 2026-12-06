@@ -45,7 +45,7 @@ internal class ChatWatcher : IDisposable {
         DalamudApi.ChatGui.ChatMessage -= OnChatMessage;
     }
 
-    private void OnChatMessage(IHandleableChatMessage message) {
+    private void OnChatMessage(IChatMessage message) {
         if (!Plugin.Config.ListenToChatMessages) return;
         if (message.IsHandled) return;
 
