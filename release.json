@@ -1,0 +1,13 @@
+{
+  "project": "GameChest/GameChest.csproj",
+  "channels": [
+    {
+      "name": "Release",
+      "tagSuffix": "",
+      "configuration": "Release",
+      "internalName": "GameChest",
+      "title": "Game Chest",
+      "prerelease": false
+    }
+  ]
+}

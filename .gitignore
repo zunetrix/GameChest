@@ -11,6 +11,7 @@ _ignore*/
 *.userosscache
 *.sln.docstates
 *.ps1
+!/release.ps1
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
