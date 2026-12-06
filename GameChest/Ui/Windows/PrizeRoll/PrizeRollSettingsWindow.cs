@@ -4,11 +4,10 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Windowing;
 
-using GameChest.Util.ImGuiExt;
 
 namespace GameChest;
 
-public class PrizeRollSettingsWindow : Window {
+public class PrizeRollSettingsWindow : ThemedWindow {
     private Plugin Plugin { get; }
 
     public PrizeRollSettingsWindow(Plugin plugin)
@@ -25,7 +24,7 @@ public class PrizeRollSettingsWindow : Window {
     public override void Draw() {
         var cfg = Plugin.Config.PrizeRoll;
 
-        using (ImGuiGroupPanel.BeginGroupPanel("Settings")) {
+        using (ImUi.GroupPanel("Settings")) {
             ImGui.AlignTextToFramePadding();
             ImGui.Text("Max Roll");
             ImGui.SameLine();
@@ -90,7 +89,7 @@ public class PrizeRollSettingsWindow : Window {
 
         ImGui.Spacing();
 
-        using (ImGuiGroupPanel.BeginGroupPanel("Timer")) {
+        using (ImUi.GroupPanel("Timer")) {
             var useTimer = cfg.UseTimer;
             if (ImGui.Checkbox("Enable##UseTimer", ref useTimer)) {
                 cfg.UseTimer = useTimer;

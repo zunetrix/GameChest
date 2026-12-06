@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 
 using Dalamud.Plugin;
+using Dalamud.Plugin.Services;
 
 using GameChest.Resources;
 
@@ -21,18 +22,23 @@ public class Plugin : IDalamudPlugin, IPluginContext {
 
     Configuration IPluginContext.Config => Config;
     RollManager? IPluginContext.RollManager => RollManager;
+    IPluginLog IPluginContext.Log => DalamudApi.PluginLog;
+    string IPluginContext.LocalPlayerName => DalamudApi.PlayerState.CharacterName;
+    void IPluginContext.SendChat(string text) => Chat.SendMessage(text);
 
     public Plugin(IDalamudPluginInterface pluginInterface) {
         pluginInterface.Create<DalamudApi>();
+        ZuneCommonServices.Initialize(pluginInterface);
         Config = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
         Config.Initialize(DalamudApi.PluginInterface);
+        ThemeManager.Initialize(Config);
 
         GameManager = new GameManager(this);
         Ui = new PluginUi(this);
         PluginCommandManager = new PluginCommandManager(this);
         RollWatcher = new RollWatcher(this);
         ChatWatcher = new ChatWatcher(this);
-        RollManager = new RollManager(this);
+        RollManager = new RollManager(Config, GameManager, DalamudApi.PluginLog);
 
         OnLanguageChange(DalamudApi.PluginInterface.UiLanguage);
         DalamudApi.PluginInterface.LanguageChanged += OnLanguageChange;
@@ -40,8 +46,8 @@ public class Plugin : IDalamudPlugin, IPluginContext {
         DalamudApi.ClientState.Login += OnLogin;
         DalamudApi.ClientState.Logout += OnLogout;
         DalamudApi.PluginInterface.UiBuilder.Draw += Ui.Draw;
-        DalamudApi.PluginInterface.UiBuilder.OpenConfigUi += Ui.SettingsWindow.Toggle;
-        DalamudApi.PluginInterface.UiBuilder.OpenMainUi += Ui.MainWindow.Toggle;
+        DalamudApi.PluginInterface.UiBuilder.OpenConfigUi += Ui.ToggleSettings;
+        DalamudApi.PluginInterface.UiBuilder.OpenMainUi += Ui.ToggleMainWindow;
         DalamudApi.Framework.Update += OnFrameworkUpdate;
 
         if (Config.OpenOnStartup) {
@@ -69,8 +75,8 @@ public class Plugin : IDalamudPlugin, IPluginContext {
     }
 
     public void Dispose() {
-        DalamudApi.PluginInterface.UiBuilder.OpenConfigUi -= Ui.SettingsWindow.Toggle;
-        DalamudApi.PluginInterface.UiBuilder.OpenMainUi -= Ui.MainWindow.Toggle;
+        DalamudApi.PluginInterface.UiBuilder.OpenConfigUi -= Ui.ToggleSettings;
+        DalamudApi.PluginInterface.UiBuilder.OpenMainUi -= Ui.ToggleMainWindow;
         DalamudApi.PluginInterface.UiBuilder.Draw -= Ui.Draw;
         DalamudApi.ClientState.Logout -= OnLogout;
         DalamudApi.ClientState.Login -= OnLogin;

@@ -4,11 +4,10 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Windowing;
 
-using GameChest.Util.ImGuiExt;
 
 namespace GameChest;
 
-public class DeathRollSettingsWindow : Window {
+public class DeathRollSettingsWindow : ThemedWindow {
     private Plugin Plugin { get; }
 
     public DeathRollSettingsWindow(Plugin plugin)
@@ -24,10 +23,10 @@ public class DeathRollSettingsWindow : Window {
     public override void Draw() {
         var cfg = Plugin.Config.DeathRoll;
 
-        using (ImGuiGroupPanel.BeginGroupPanel("Settings")) {
+        using (ImUi.GroupPanel("Settings")) {
             ImGui.AlignTextToFramePadding();
             ImGui.Text("Starting Roll");
-            ImGuiUtil.ToolTip("The OutOf value for the first roll in the chain.\n999 = /random without a number.");
+            ImUi.ToolTip("The OutOf value for the first roll in the chain.\n999 = /random without a number.");
             ImGui.SameLine();
             ImGui.SetNextItemWidth(100f * ImGuiHelpers.GlobalScale);
             var startingRoll = cfg.StartingRoll;

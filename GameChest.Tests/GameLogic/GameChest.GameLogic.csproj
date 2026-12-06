@@ -25,32 +25,30 @@
         <Reference Include="Dalamud">
             <HintPath>$(DalamudLibPath)Dalamud.dll</HintPath>
         </Reference>
-        <PackageReference Include="Moq" Version="4.20.72" />
     </ItemGroup>
 
-    <!-- Remove files that are replaced by stubs or not needed in test compilation -->
+    <!-- The game logic source of the plugin, compiled as a "GameChest" assembly without the UI and the client
+         integration. The games reach the plugin only through IPluginContext, which the tests fake. -->
+    <PropertyGroup>
+        <GameChestSrc>$(MSBuildThisFileDirectory)..\..\GameChest\</GameChestSrc>
+    </PropertyGroup>
     <ItemGroup>
-        <!-- Replaced by Stubs/ equivalents -->
-        <Compile Remove="DalamudApi\**" />
-        <Compile Remove="Util\ChatBox.cs" />
-        <Compile Remove="Util\ImGui\ImGuiMessageDisplay.cs" />
-        <Compile Remove="Games\RollManager.cs" />
+        <Compile Include="$(GameChestSrc)**\*.cs" Exclude="$(GameChestSrc)bin\**;$(GameChestSrc)obj\**" LinkBase="GameChest" />
 
-        <!-- UI layer — not needed for game logic tests -->
-        <Compile Remove="Plugin.cs" />
-        <Compile Remove="PluginUi.cs" />
-        <Compile Remove="Ui\**" />
-        <Compile Remove="Commands\**" />
-        <Compile Remove="Listeners\**" />
-        <Compile Remove="Helpers\**" />
-        <Compile Remove="Resources\**" />
+        <!-- UI layer and client integration: not needed for game logic tests -->
+        <Compile Remove="$(GameChestSrc)DalamudApi\**" />
+        <Compile Remove="$(GameChestSrc)Plugin.cs" />
+        <Compile Remove="$(GameChestSrc)PluginUi.cs" />
+        <Compile Remove="$(GameChestSrc)Ui\**" />
+        <Compile Remove="$(GameChestSrc)Commands\**" />
+        <Compile Remove="$(GameChestSrc)Listeners\**" />
+        <Compile Remove="$(GameChestSrc)Helpers\**" />
+        <Compile Remove="$(GameChestSrc)Resources\**" />
+        <Compile Remove="$(GameChestSrc)Util\ArgumentParser.cs" />
+    </ItemGroup>
 
-        <!-- ImGui utilities (no ImGui context in tests) -->
-        <Compile Remove="Util\ImGui\ImGuiGroupPanel.cs" />
-        <Compile Remove="Util\ImGui\ImGuiUtil.cs" />
-        <Compile Remove="Util\ImGui\ImGuiModalDialog.cs" />
-        <Compile Remove="Util\WindowsApi.cs" />
-        <Compile Remove="Util\ArgumentParser.cs" />
+    <ItemGroup>
+        <InternalsVisibleTo Include="GameChest.Tests" />
     </ItemGroup>
 
 </Project>

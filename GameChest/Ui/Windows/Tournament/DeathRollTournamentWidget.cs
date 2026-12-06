@@ -5,25 +5,17 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
-using Dalamud.Interface.Windowing;
 
 namespace GameChest;
 
-public class DeathRollTournamentWindow : Window {
+public class DeathRollTournamentWidget : Widget {
     private Plugin Plugin { get; }
 
     private string _manualPlayerName = string.Empty;
-    private readonly ImGuiComboSearch _bookingCombo = new();
     private string _bookingSelected = string.Empty;
 
-    public DeathRollTournamentWindow(Plugin plugin)
-        : base("DeathRoll Tournament###DeathRollTournamentWindow") {
+    public DeathRollTournamentWidget(Plugin plugin) {
         Plugin = plugin;
-        Size = ImGuiHelpers.ScaledVector2(460, 480);
-        SizeCondition = ImGuiCond.FirstUseEver;
-        SizeConstraints = new WindowSizeConstraints {
-            MinimumSize = ImGuiHelpers.ScaledVector2(100, 100),
-        };
     }
 
     public override void Draw() {
@@ -48,32 +40,32 @@ public class DeathRollTournamentWindow : Window {
     private void DrawControls(DeathRollTournamentGame tn, DeathRollTournamentState state) {
         // Phase-based action button
         if (state.Phase is DeathRollTournamentPhase.Idle or DeathRollTournamentPhase.Finished) {
-            if (ImGuiUtil.SuccessButton("Begin Registration##TnBeginReg"))
+            if (ImUi.ButtonStyled("Begin Registration##TnBeginReg", ImUiTone.Success))
                 tn.BeginRegistration();
             ImGui.SameLine();
         } else if (state.Phase == DeathRollTournamentPhase.Registering) {
             using (ImRaii.Disabled(state.RegisteredPlayers.Count < 2))
-                if (ImGuiUtil.PrimaryButton("Close Registration##TnCloseReg"))
+                if (ImUi.ButtonStyled("Close Registration##TnCloseReg", ImUiTone.Primary))
                     tn.CloseRegistration();
             if (state.RegisteredPlayers.Count < 2)
-                ImGuiUtil.ToolTip("Need at least 2 players.");
+                ImUi.ToolTip("Need at least 2 players.");
             ImGui.SameLine();
         } else if (state.Phase == DeathRollTournamentPhase.Preparing) {
-            if (ImGuiUtil.SuccessButton("Start Tournament##TnStart"))
+            if (ImUi.ButtonStyled("Start Tournament##TnStart", ImUiTone.Success))
                 tn.StartMatch();
             ImGui.SameLine();
         }
 
         // Stop / Reset
         using (ImRaii.Disabled(!state.IsActive))
-            if (ImGuiUtil.DangerButton("Stop##TnStop"))
+            if (ImUi.ButtonStyled("Stop##TnStop", ImUiTone.Danger))
                 tn.Stop();
 
         ImGui.SameLine();
 
         if (ImGui.Button("Reset##TnReset") && ImGui.GetIO().KeyCtrl)
             tn.Reset();
-        ImGuiUtil.ToolTip("Ctrl + Click to reset");
+        ImUi.ToolTip("Ctrl + Click to reset");
 
         ImGui.SameLine();
 
@@ -87,7 +79,7 @@ public class DeathRollTournamentWindow : Window {
         };
         using (ImRaii.PushColor(ImGuiCol.Text, color))
             ImGui.Text(label);
-        ImGuiUtil.HelpMarker("""
+        ImUi.HelpMarker("""
             Bracket tournament using Death Roll duels.
             • Players roll /random (no number) to register.
             • GM closes registration to generate the bracket.
@@ -103,15 +95,15 @@ public class DeathRollTournamentWindow : Window {
         ImGui.SameLine(ImGui.GetWindowContentRegionMax().X - (btnW * btnCount + spacing * (btnCount - 1) + marginRight));
         if (Plugin.Config.DebugMode) {
             using (ImRaii.Disabled(state.Phase != DeathRollTournamentPhase.Match))
-                if (ImGuiUtil.IconButton(FontAwesomeIcon.Dice, "##TnSimRoll", "Simulate Roll"))
+                if (ImUi.IconButton(FontAwesomeIcon.Dice, "##TnSimRoll", "Simulate Roll"))
                     tn.SimulateRoll();
             ImGui.SameLine();
         }
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.BookOpen, "##TnBooking", "Booking Manager")) Plugin.Ui.BookingManagerWindow.Toggle(); ImGui.SameLine(); if (ImGuiUtil.IconButton(FontAwesomeIcon.ClipboardList, "##TnPhrases", "Phrases"))
-            Plugin.Ui.GamePhrasesWindow.OpenToGame(GameMode.DeathRollTournament);
+        if (ImUi.IconButton(FontAwesomeIcon.BookOpen, "##TnBooking", "Booking Manager")) Plugin.Ui.OpenPage(Pages.Booking); ImGui.SameLine(); if (ImUi.IconButton(FontAwesomeIcon.ClipboardList, "##TnPhrases", "Phrases"))
+            Plugin.Ui.OpenPhrases(GameMode.DeathRollTournament);
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Cog, "##TnSettings", "Settings"))
-            Plugin.Ui.DeathRollTournamentSettingsWindow.Toggle();
+        if (ImUi.IconButton(FontAwesomeIcon.Cog, "##TnSettings", "Settings"))
+            Plugin.Ui.Windows.Toggle<DeathRollTournamentSettingsWindow>();
     }
 
     private void DrawTournamentTab(DeathRollTournamentGame tn, DeathRollTournamentState state) {
@@ -172,7 +164,7 @@ public class DeathRollTournamentWindow : Window {
                         ImGui.TableNextColumn();
                         ImGui.Text(player);
                         ImGui.TableNextColumn();
-                        if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.Trash, $"##TnDel{i}", "Remove (Ctrl+Click)") &&
+                        if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##TnDel{i}", "Remove (Ctrl+Click)") &&
                             ImGui.GetIO().KeyCtrl)
                             toRemove = player;
                     }
@@ -187,12 +179,12 @@ public class DeathRollTournamentWindow : Window {
         ImGui.SetNextItemWidth(280f * ImGuiHelpers.GlobalScale);
         ImGui.InputTextWithHint("##TnManualAdd", "Firstname Lastname[@World]", ref _manualPlayerName, 100);
         ImGui.SameLine();
-        if (ImGuiUtil.SuccessButton("Add##TnManualReg") && !string.IsNullOrWhiteSpace(_manualPlayerName)) {
+        if (ImUi.ButtonStyled("Add##TnManualReg", ImUiTone.Success) && !string.IsNullOrWhiteSpace(_manualPlayerName)) {
             tn.TryJoin(_manualPlayerName.Trim(), JoinSource.Manual);
             _manualPlayerName = string.Empty;
         }
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Crosshairs, "##TnTargetReg", "Register targeted player")) {
+        if (ImUi.IconButton(FontAwesomeIcon.Crosshairs, "##TnTargetReg", "Register targeted player")) {
             var target = DalamudApi.TargetManager.Target;
             if (target != null)
                 tn.TryJoin(target.Name.TextValue, JoinSource.Target);
@@ -204,14 +196,14 @@ public class DeathRollTournamentWindow : Window {
             var names = booking.Select(p => p.FullName).ToList();
             var selectedCount = booking.Count(p => p.Selected);
             ImGui.SetNextItemWidth(200f * ImGuiHelpers.GlobalScale);
-            if (_bookingCombo.Draw("##TnBookingCombo", names, ref _bookingSelected) &&
+            if (ImUi.SearchCombo("##TnBookingCombo", names, ref _bookingSelected) &&
                 !string.IsNullOrEmpty(_bookingSelected)) {
                 tn.TryJoin(_bookingSelected, JoinSource.Manual);
                 _bookingSelected = string.Empty;
                 }
             ImGui.SameLine();
             using (ImRaii.Disabled(selectedCount == 0))
-                if (ImGuiUtil.PrimaryButton($"Load Selected ({selectedCount})##TnLoadSelected")) {
+                if (ImUi.ButtonStyled($"Load Selected ({selectedCount})##TnLoadSelected", ImUiTone.Primary)) {
                     foreach (var p in booking.Where(p => p.Selected))
                         tn.TryJoin(p.FullName, JoinSource.Manual);
                 }
@@ -266,7 +258,7 @@ public class DeathRollTournamentWindow : Window {
             using (ImRaii.PushColor(ImGuiCol.Text, Style.Colors.Green))
                 ImGui.Text($"\uE05D Match Winner: {PlayerName.Short(state.MatchWinner)}");
             ImGui.Spacing();
-            if (ImGuiUtil.SuccessButton("Next Match##TnNext"))
+            if (ImUi.ButtonStyled("Next Match##TnNext", ImUiTone.Success))
                 tn.AdvanceToNextMatch();
         } else {
             using (ImRaii.PushColor(ImGuiCol.Text, Style.Components.TextDisabled))
@@ -341,7 +333,7 @@ public class DeathRollTournamentWindow : Window {
             return;
         }
 
-        if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.TrashAlt, "##TnClearHistory", "Ctrl+Click to clear history") && ImGui.GetIO().KeyCtrl)
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.TrashAlt, ImUiTone.Danger, "##TnClearHistory", "Ctrl+Click to clear history") && ImGui.GetIO().KeyCtrl)
             tn.MatchHistory.Clear();
         ImGui.Spacing();
 

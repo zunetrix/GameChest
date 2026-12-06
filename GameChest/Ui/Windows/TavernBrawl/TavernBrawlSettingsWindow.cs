@@ -5,11 +5,10 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 
-using GameChest.Util.ImGuiExt;
 
 namespace GameChest;
 
-public class TavernBrawlSettingsWindow : Window {
+public class TavernBrawlSettingsWindow : ThemedWindow {
     private Plugin Plugin { get; }
 
     public TavernBrawlSettingsWindow(Plugin plugin) : base("Tavern Brawl - Settings###TavernBrawlSettingsWindow") {
@@ -20,7 +19,7 @@ public class TavernBrawlSettingsWindow : Window {
 
     public override void Draw() {
         var cfg = Plugin.Config.TavernBrawl;
-        using (ImGuiGroupPanel.BeginGroupPanel("General")) {
+        using (ImUi.GroupPanel("General")) {
             var outChannel = cfg.OutputChannel;
             if (OutputChannelCombo.Draw("##TbOutput", ref outChannel, 180f * ImGuiHelpers.GlobalScale)) {
                 cfg.OutputChannel = outChannel;
@@ -43,7 +42,7 @@ public class TavernBrawlSettingsWindow : Window {
                 cfg.AllowChatElimination = allowChat;
                 Plugin.Config.Save();
             }
-            ImGuiUtil.ToolTip("Allows the selected player to type the name of the person to eliminate in chat");
+            ImUi.ToolTip("Allows the selected player to type the name of the person to eliminate in chat");
         }
     }
 }

@@ -6,24 +6,18 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
-using Dalamud.Interface.Windowing;
 
 namespace GameChest;
 
-public class BookingManagerWindow : Window {
+public class BookingManagerWidget : Widget {
     private Plugin Plugin { get; }
     private string _inputBuffer = string.Empty;
     private bool _showFullName = true;
     private string _filterName = string.Empty;
     private string _filterNotes = string.Empty;
 
-    public BookingManagerWindow(Plugin plugin) : base("Booking Manager###BookingManagerWindow") {
+    public BookingManagerWidget(Plugin plugin) {
         Plugin = plugin;
-        Size = ImGuiHelpers.ScaledVector2(480, 420);
-        SizeCondition = ImGuiCond.FirstUseEver;
-        SizeConstraints = new WindowSizeConstraints {
-            MinimumSize = ImGuiHelpers.ScaledVector2(300, 150),
-        };
     }
 
     public override void Draw() {
@@ -48,19 +42,19 @@ public class BookingManagerWindow : Window {
             ImGuiInputTextFlags.EnterReturnsTrue);
         ImGui.SameLine();
         using (ImRaii.Disabled(string.IsNullOrWhiteSpace(_inputBuffer)))
-            if ((ImGuiUtil.SuccessButton("Add##BmAdd") || enter) && !string.IsNullOrWhiteSpace(_inputBuffer)) {
+            if ((ImUi.ButtonStyled("Add##BmAdd", ImUiTone.Success) || enter) && !string.IsNullOrWhiteSpace(_inputBuffer)) {
                 TryAdd(_inputBuffer.Trim(), booking);
                 _inputBuffer = string.Empty;
             }
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Crosshairs, "##BmTarget", "Add targeted player")) {
+        if (ImUi.IconButton(FontAwesomeIcon.Crosshairs, "##BmTarget", "Add targeted player")) {
             var name = GameTargetManager.GetTargetPlayerFullName();
             if (name != null) TryAdd(name, booking);
         }
         ImGui.SameLine();
         ImGui.Spacing(); ImGui.SameLine();
         ImGui.Checkbox("@World##BmWorld", ref _showFullName);
-        ImGuiUtil.ToolTip("Show full name");
+        ImUi.ToolTip("Show full name");
         ImGui.Spacing();
 
         if (booking.Count == 0) {
@@ -92,7 +86,7 @@ public class BookingManagerWindow : Window {
             foreach (var p in booking) p.Selected = checkHdr;
             Plugin.Config.Save();
         }
-        ImGuiUtil.ToolTip(allSel ? "Deselect all" : "Select all");
+        ImUi.ToolTip(allSel ? "Deselect all" : "Select all");
 
         ImGui.TableNextColumn();
         ImGui.TableHeader("#");
@@ -107,11 +101,11 @@ public class BookingManagerWindow : Window {
 
         ImGui.TableNextColumn();
         if (booking.Count > 0) {
-            if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.Trash, "##BmClear") && ImGui.GetIO().KeyCtrl) {
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, "##BmClear") && ImGui.GetIO().KeyCtrl) {
                 booking.Clear();
                 Plugin.Config.Save();
             }
-            ImGuiUtil.ToolTip("Ctrl+Click to clear all");
+            ImUi.ToolTip("Ctrl+Click to clear all");
         }
 
         int? moveUp = null, moveDown = null;
@@ -154,14 +148,14 @@ public class BookingManagerWindow : Window {
             // Buttons
             ImGui.TableNextColumn();
             using (ImRaii.Disabled(i == 0))
-                if (ImGuiUtil.IconButton(FontAwesomeIcon.ArrowUp, "##Up", "Move up"))
+                if (ImUi.IconButton(FontAwesomeIcon.ArrowUp, "##Up", "Move up"))
                     moveUp = i;
             ImGui.SameLine();
             using (ImRaii.Disabled(i == booking.Count - 1))
-                if (ImGuiUtil.IconButton(FontAwesomeIcon.ArrowDown, "##Down", "Move down"))
+                if (ImUi.IconButton(FontAwesomeIcon.ArrowDown, "##Down", "Move down"))
                     moveDown = i;
             ImGui.SameLine();
-            if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.Times, "##Rem", "Remove"))
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Times, ImUiTone.Danger, "##Rem", "Remove"))
                 toRemove = i;
 
             ImGui.PopID();

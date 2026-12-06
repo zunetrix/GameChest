@@ -24,7 +24,7 @@ public abstract class GameBase : IGame {
     public GamePhase Phase => State.Phase;
     public virtual bool IsRegistering => false;
     public virtual bool TryJoin(string fullName, JoinSource source) => false;
-    public ImGuiMessageDisplay Notification { get; } = new();
+    public GameNotification Notification { get; } = new();
     public List<Roll> RollLog { get; } = new();
     public abstract IReadOnlyList<PhraseCategoryMeta> PhraseCategories { get; }
     public PhraseCollection Phrases => _phrases;
@@ -79,11 +79,11 @@ public abstract class GameBase : IGame {
             var min = Math.Min(cfg.PhraseDelayMinMs, cfg.PhraseDelayMaxMs);
             var max = cfg.PhraseDelayMaxMs;
             var delayMs = Random.Shared.Next(min, max + 1);
-            Task.Delay(delayMs).ContinueWith(_ => Chat.SendMessage(fullText));
+            Task.Delay(delayMs).ContinueWith(_ => Plugin.SendChat(fullText));
             return;
         }
 
-        Chat.SendMessage(fullText);
+        Plugin.SendChat(fullText);
     }
 
     protected string? GetPhrase(string categoryId, Dictionary<string, string> vars) {

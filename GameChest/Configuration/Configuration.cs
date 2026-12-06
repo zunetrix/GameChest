@@ -8,7 +8,7 @@ using Dalamud.Plugin;
 
 namespace GameChest;
 
-internal class Configuration : IPluginConfiguration {
+internal partial class Configuration : IPluginConfiguration {
     public int Version { get; set; } = 1;
     public event Action? OnConfigurationChanged;
     private IDalamudPluginInterface PluginInterface { get; set; } = null;
@@ -21,7 +21,8 @@ internal class Configuration : IPluginConfiguration {
     public bool ShowSettingsButton { get; set; } = true;
     public bool AllowCloseWithEscape { get; set; } = false;
     public bool DebugMode { get; set; } = false;
-    public Vector4 HighlightColor { get; set; } = Style.Colors.Yellow;
+    public static readonly Vector4 DefaultHighlightColor = new(1f, 1f, 0.4f, 1f);
+    public Vector4 HighlightColor { get; set; } = DefaultHighlightColor;
     public MainWindowCardSettings MainWindowCards { get; set; } = new();
 
     public bool ListenToChatMessages { get; set; } = true;

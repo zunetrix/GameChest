@@ -15,7 +15,6 @@ namespace GameChest;
 /// <summary>Shared registration panel: count header, add/target input, and player table with remove/block buttons.</summary>
 public static class RegistrationPanel {
     private static bool _showFullName = false;
-    private static readonly ImGuiComboSearch _bookingCombo = new();
     private static string _bookingSelected = string.Empty;
 
     public static void Draw(
@@ -43,12 +42,12 @@ public static class RegistrationPanel {
 
         ImGui.SameLine();
         using (ImRaii.Disabled(string.IsNullOrWhiteSpace(inputBuffer)))
-            if (ImGuiUtil.SuccessButton($"{Language.Add}##{id}Add")) {
+            if (ImUi.ButtonStyled($"{Language.Add}##{id}Add", ImUiTone.Success)) {
                 onAdd(inputBuffer.Trim());
                 inputBuffer = string.Empty;
             }
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Crosshairs, $"##{id}Target", "Add targeted player")) {
+        if (ImUi.IconButton(FontAwesomeIcon.Crosshairs, $"##{id}Target", "Add targeted player")) {
             var name = GameTargetManager.GetTargetPlayerFullName();
             if (name != null) onAdd(name);
         }
@@ -56,7 +55,7 @@ public static class RegistrationPanel {
         ImGui.Spacing();
         ImGui.SameLine();
         ImGui.Checkbox($"@World##{id}FullName", ref _showFullName);
-        ImGuiUtil.ToolTip("Show full name");
+        ImUi.ToolTip("Show full name");
 
         // Booking combo + load selected
         var booking = plugin.Config.PlayerBookingList;
@@ -64,14 +63,14 @@ public static class RegistrationPanel {
             var names = booking.Select(p => p.FullName).ToList();
             var selectedCount = booking.Count(p => p.Selected);
             ImGui.SetNextItemWidth(200f * scale);
-            if (_bookingCombo.Draw($"###{id}BookingCombo", names, ref _bookingSelected) &&
+            if (ImUi.SearchCombo($"###{id}BookingCombo", names, ref _bookingSelected) &&
                 !string.IsNullOrEmpty(_bookingSelected)) {
                 onAdd(_bookingSelected);
                 _bookingSelected = string.Empty;
             }
             ImGui.SameLine();
             using (ImRaii.Disabled(selectedCount == 0))
-                if (ImGuiUtil.PrimaryButton($"Load Selected ({selectedCount})##{id}LoadSelected")) {
+                if (ImUi.ButtonStyled($"Load Selected ({selectedCount})##{id}LoadSelected", ImUiTone.Primary)) {
                     foreach (var p in booking.Where(p => p.Selected))
                         onAdd(p.FullName);
                 }
@@ -113,11 +112,11 @@ public static class RegistrationPanel {
             ImGui.Text(_showFullName ? p : PlayerName.Short(p));
 
             ImGui.TableNextColumn();
-            if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.Times, "##Rem", "Remove"))
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Times, ImUiTone.Danger, "##Rem", "Remove"))
                 toRemove = p;
 
             ImGui.SameLine();
-            if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.Ban, "##Blk", $"{Language.Block} (Ctrl+Click)") && ImGui.GetIO().KeyCtrl)
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Ban, ImUiTone.Danger, "##Blk", $"{Language.Block} (Ctrl+Click)") && ImGui.GetIO().KeyCtrl)
                 toBlock = p;
 
             ImGui.PopID();

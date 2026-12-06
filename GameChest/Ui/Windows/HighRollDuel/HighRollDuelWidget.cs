@@ -6,20 +6,17 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
-using Dalamud.Interface.Windowing;
 
 namespace GameChest;
 
-public class HighRollDuelWindow : Window {
+public class HighRollDuelWidget : Widget {
     private Plugin Plugin { get; }
     private string _addPlayerInput = string.Empty;
     private enum RollSort { Default, Highest, Lowest }
     private RollSort _rollSort = RollSort.Lowest;
 
-    public HighRollDuelWindow(Plugin plugin) : base("High Roll Duel###HighRollDuelWindow") {
+    public HighRollDuelWidget(Plugin plugin) {
         Plugin = plugin;
-        Size = ImGuiHelpers.ScaledVector2(420, 380);
-        SizeCondition = ImGuiCond.FirstUseEver;
     }
 
     public override void Draw() {
@@ -40,23 +37,23 @@ public class HighRollDuelWindow : Window {
 
     private void DrawControls(HighRollDuelGame game, HighRollDuelState state) {
         if (state.Phase == HighRollDuelPhase.Idle || state.Phase == HighRollDuelPhase.Finished) {
-            if (ImGuiUtil.SuccessButton("Begin Registration##HrdBeginReg")) game.BeginRegistration();
+            if (ImUi.ButtonStyled("Begin Registration##HrdBeginReg", ImUiTone.Success)) game.BeginRegistration();
         } else if (state.Phase == HighRollDuelPhase.Registering) {
             using (ImRaii.Disabled(state.Players.Count < Plugin.Config.HighRollDuel.MinPlayers))
-                if (ImGuiUtil.SuccessButton("Start##HrdStart")) game.StartRolling();
+                if (ImUi.ButtonStyled("Start##HrdStart", ImUiTone.Success)) game.StartRolling();
             if (state.Players.Count < Plugin.Config.HighRollDuel.MinPlayers)
-                ImGuiUtil.ToolTip($"Need at least {Plugin.Config.HighRollDuel.MinPlayers} players.");
+                ImUi.ToolTip($"Need at least {Plugin.Config.HighRollDuel.MinPlayers} players.");
         } else if (state.Phase == HighRollDuelPhase.Rolling) {
-            if (ImGuiUtil.SuccessButton("Close Round##HrdClose")) game.CloseRound();
+            if (ImUi.ButtonStyled("Close Round##HrdClose", ImUiTone.Success)) game.CloseRound();
         }
 
         ImGui.SameLine();
         using (ImRaii.Disabled(!state.IsActive))
-            if (ImGuiUtil.DangerButton("Stop##HrdStop")) game.Stop();
+            if (ImUi.ButtonStyled("Stop##HrdStop", ImUiTone.Danger)) game.Stop();
 
         ImGui.SameLine();
         DrawPhaseBadge(state);
-        ImGuiUtil.HelpMarker("""
+        ImUi.HelpMarker("""
         All players roll /random each round.
         The lowest roll is eliminated.
         Last player standing wins.
@@ -69,15 +66,15 @@ public class HighRollDuelWindow : Window {
         ImGui.SameLine(ImGui.GetWindowContentRegionMax().X - (btnW * btnCount + spacing * (btnCount - 1) + marginRight));
         if (Plugin.Config.DebugMode) {
             using (ImRaii.Disabled(state.Phase is not (HighRollDuelPhase.Registering or HighRollDuelPhase.Rolling)))
-                if (ImGuiUtil.IconButton(FontAwesomeIcon.Dice, "##HrdSimRoll", "Simulate Roll"))
+                if (ImUi.IconButton(FontAwesomeIcon.Dice, "##HrdSimRoll", "Simulate Roll"))
                     game.SimulateRoll();
             ImGui.SameLine();
         }
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.BookOpen, "##HrdBooking", "Booking Manager")) Plugin.Ui.BookingManagerWindow.Toggle(); ImGui.SameLine(); if (ImGuiUtil.IconButton(FontAwesomeIcon.ClipboardList, "##HrdPhrases", "Phrases"))
-            Plugin.Ui.GamePhrasesWindow.OpenToGame(GameMode.HighRollDuel);
+        if (ImUi.IconButton(FontAwesomeIcon.BookOpen, "##HrdBooking", "Booking Manager")) Plugin.Ui.OpenPage(Pages.Booking); ImGui.SameLine(); if (ImUi.IconButton(FontAwesomeIcon.ClipboardList, "##HrdPhrases", "Phrases"))
+            Plugin.Ui.OpenPhrases(GameMode.HighRollDuel);
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Cog, "##HrdSettings", "Settings"))
-            Plugin.Ui.HighRollDuelSettingsWindow.Toggle();
+        if (ImUi.IconButton(FontAwesomeIcon.Cog, "##HrdSettings", "Settings"))
+            Plugin.Ui.Windows.Toggle<HighRollDuelSettingsWindow>();
     }
 
     private void DrawGameTab(HighRollDuelGame game, HighRollDuelState state) {
@@ -146,7 +143,7 @@ public class HighRollDuelWindow : Window {
             return;
         }
 
-        if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.TrashAlt, "##HrdClearHist", "Ctrl+Click to clear") && ImGui.GetIO().KeyCtrl)
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.TrashAlt, ImUiTone.Danger, "##HrdClearHist", "Ctrl+Click to clear") && ImGui.GetIO().KeyCtrl)
             game.MatchHistory.Clear();
         ImGui.Spacing();
 

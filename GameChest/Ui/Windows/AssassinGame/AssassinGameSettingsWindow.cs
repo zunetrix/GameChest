@@ -5,11 +5,10 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 
-using GameChest.Util.ImGuiExt;
 
 namespace GameChest;
 
-public class AssassinGameSettingsWindow : Window {
+public class AssassinGameSettingsWindow : ThemedWindow {
     private Plugin Plugin { get; }
 
     public AssassinGameSettingsWindow(Plugin plugin) : base("Assassin Game - Settings###AssassinGameSettingsWindow") {
@@ -20,7 +19,7 @@ public class AssassinGameSettingsWindow : Window {
 
     public override void Draw() {
         var cfg = Plugin.Config.AssassinGame;
-        using (ImGuiGroupPanel.BeginGroupPanel("General")) {
+        using (ImUi.GroupPanel("General")) {
             var outChannel = cfg.OutputChannel;
             if (OutputChannelCombo.Draw("##AgOutput", ref outChannel, 180f * ImGuiHelpers.GlobalScale)) {
                 cfg.OutputChannel = outChannel;

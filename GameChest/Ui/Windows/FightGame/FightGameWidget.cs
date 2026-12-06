@@ -5,29 +5,21 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
-using Dalamud.Interface.Windowing;
 
 using GameChest.Extensions;
 using GameChest.Resources;
 
 namespace GameChest;
 
-public class FightGameWindow : Window {
+public class FightGameWidget : Widget {
     private Plugin Plugin { get; }
 
     private string _manualRegisterName = string.Empty;
-    private readonly ImGuiComboSearch _bookingCombo = new();
     private string _bookingSelected = string.Empty;
 
-    public FightGameWindow(Plugin plugin)
-        : base("Fight Game###FightGameWindow") {
+    public FightGameWidget(Plugin plugin) {
         Plugin = plugin;
 
-        Size = ImGuiHelpers.ScaledVector2(500, 420);
-        SizeCondition = ImGuiCond.FirstUseEver;
-        SizeConstraints = new WindowSizeConstraints {
-            MinimumSize = ImGuiHelpers.ScaledVector2(100, 100),
-        };
     }
 
     public override void Draw() {
@@ -52,37 +44,37 @@ public class FightGameWindow : Window {
     private void DrawControls(FightGame fg, FightState state) {
         // Phase-based action button
         if (state.Phase is FightPhase.Idle or FightPhase.Finished) {
-            if (ImGuiUtil.SuccessButton("Begin Registration##BeginReg"))
+            if (ImUi.ButtonStyled("Begin Registration##BeginReg", ImUiTone.Success))
                 fg.BeginRegistration();
             ImGui.SameLine();
         } else if (state.Phase == FightPhase.Registering) {
             var canStart = state.RegisteredFighters.Count == 2;
             using (ImRaii.Disabled(!canStart))
-                if (ImGuiUtil.PrimaryButton("Start Fight##StartFight"))
+                if (ImUi.ButtonStyled("Start Fight##StartFight", ImUiTone.Primary))
                     fg.Start();
-            if (!canStart) ImGuiUtil.ToolTip("Need 2 fighters.");
+            if (!canStart) ImUi.ToolTip("Need 2 fighters.");
             ImGui.SameLine();
         }
 
         using (ImRaii.Disabled(!state.IsActive))
-            if (ImGuiUtil.DangerButton("Stop##StopFight"))
+            if (ImUi.ButtonStyled("Stop##StopFight", ImUiTone.Danger))
                 fg.Stop();
 
         if (state.PlayerA != null) {
             ImGui.SameLine();
-            if (ImGuiUtil.PrimaryButton("Restart##RestartMatch"))
+            if (ImUi.ButtonStyled("Restart##RestartMatch", ImUiTone.Primary))
                 fg.RestartMatch();
-            ImGuiUtil.ToolTip("Restart match with the same fighters.");
+            ImUi.ToolTip("Restart match with the same fighters.");
         }
 
         ImGui.SameLine();
         if (ImGui.Button("Reset##ResetFight") && ImGui.GetIO().KeyCtrl)
             fg.Reset();
-        ImGuiUtil.ToolTip("Ctrl+Click to reset.");
+        ImUi.ToolTip("Ctrl+Click to reset.");
 
         ImGui.SameLine();
         DrawPhaseBadge(state.Phase);
-        ImGuiUtil.HelpMarker("""
+        ImUi.HelpMarker("""
             Two fighters battle using rolls to attack.
             • Register 2 fighters, then start the fight.
             • Each turn the active fighter rolls /random to attack.
@@ -96,15 +88,15 @@ public class FightGameWindow : Window {
         var btnCount = Plugin.Config.DebugMode ? 3 : 2;
         ImGui.SameLine(ImGui.GetWindowContentRegionMax().X - (btnW * btnCount + spacing * (btnCount - 1) + marginRight));
         if (Plugin.Config.DebugMode) {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Dice, "##FgSimRoll", "Simulate Roll"))
+            if (ImUi.IconButton(FontAwesomeIcon.Dice, "##FgSimRoll", "Simulate Roll"))
                 fg.SimulateRoll();
             ImGui.SameLine();
         }
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.BookOpen, "##FgBooking", "Booking Manager")) Plugin.Ui.BookingManagerWindow.Toggle(); ImGui.SameLine(); if (ImGuiUtil.IconButton(FontAwesomeIcon.ClipboardList, "##FgPhrases", "Phrases"))
-            Plugin.Ui.GamePhrasesWindow.OpenToGame(GameMode.FightGame);
+        if (ImUi.IconButton(FontAwesomeIcon.BookOpen, "##FgBooking", "Booking Manager")) Plugin.Ui.OpenPage(Pages.Booking); ImGui.SameLine(); if (ImUi.IconButton(FontAwesomeIcon.ClipboardList, "##FgPhrases", "Phrases"))
+            Plugin.Ui.OpenPhrases(GameMode.FightGame);
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Cog, "##FgSettings", "Settings"))
-            Plugin.Ui.FightGameSettingsWindow.Toggle();
+        if (ImUi.IconButton(FontAwesomeIcon.Cog, "##FgSettings", "Settings"))
+            Plugin.Ui.Windows.Toggle<FightGameSettingsWindow>();
     }
 
     private static void DrawPhaseBadge(FightPhase phase) {
@@ -167,7 +159,7 @@ public class FightGameWindow : Window {
             return;
         }
 
-        if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.TrashAlt, "##FgClearHistory", "Ctrl+Click to clear history") && ImGui.GetIO().KeyCtrl)
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.TrashAlt, ImUiTone.Danger, "##FgClearHistory", "Ctrl+Click to clear history") && ImGui.GetIO().KeyCtrl)
             fg.MatchHistory.Clear();
 
         if (fg.MatchHistory.Count == 0) return;
@@ -214,13 +206,13 @@ public class FightGameWindow : Window {
             ImGui.InputTextWithHint("##RegName", "Firstname Lastname[@World]", ref _manualRegisterName, 100);
 
             ImGui.SameLine();
-            if (ImGuiUtil.SuccessButton($"{Language.Add}##ManualReg") && !string.IsNullOrWhiteSpace(_manualRegisterName)) {
+            if (ImUi.ButtonStyled($"{Language.Add}##ManualReg", ImUiTone.Success) && !string.IsNullOrWhiteSpace(_manualRegisterName)) {
                 fg.TryJoin(_manualRegisterName.Trim(), JoinSource.Manual);
                 _manualRegisterName = string.Empty;
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Crosshairs, "##TargetReg", "Register targeted player")) {
+            if (ImUi.IconButton(FontAwesomeIcon.Crosshairs, "##TargetReg", "Register targeted player")) {
                 var target = DalamudApi.TargetManager.Target;
                 if (target != null)
                     fg.TryJoin(target.Name.TextValue, JoinSource.Target);
@@ -232,14 +224,14 @@ public class FightGameWindow : Window {
                 var names = booking.Select(p => p.FullName).ToList();
                 var selectedCount = booking.Count(p => p.Selected);
                 ImGui.SetNextItemWidth(200f * ImGuiHelpers.GlobalScale);
-                if (_bookingCombo.Draw("##FgBookingCombo", names, ref _bookingSelected) &&
+                if (ImUi.SearchCombo("##FgBookingCombo", names, ref _bookingSelected) &&
                     !string.IsNullOrEmpty(_bookingSelected)) {
                     fg.TryJoin(_bookingSelected, JoinSource.Manual);
                     _bookingSelected = string.Empty;
                 }
                 ImGui.SameLine();
                 using (ImRaii.Disabled(selectedCount == 0))
-                    if (ImGuiUtil.PrimaryButton($"Load Selected ({selectedCount})##FgLoadSelected")) {
+                    if (ImUi.ButtonStyled($"Load Selected ({selectedCount})##FgLoadSelected", ImUiTone.Primary)) {
                         foreach (var p in booking.Where(p => p.Selected))
                             fg.TryJoin(p.FullName, JoinSource.Manual);
                     }
@@ -287,10 +279,10 @@ public class FightGameWindow : Window {
 
             ImGui.TableNextColumn();
             using (ImRaii.Disabled(!occupied)) {
-                if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.Times, "##Rem", "Remove"))
+                if (ImUi.IconButtonStyled(FontAwesomeIcon.Times, ImUiTone.Danger, "##Rem", "Remove"))
                     state.RegisteredFighters.RemoveAtSafe(i);
                 ImGui.SameLine();
-                if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.Ban, "##Blk", $"{Language.Block} (Ctrl+Click)")
+                if (ImUi.IconButtonStyled(FontAwesomeIcon.Ban, ImUiTone.Danger, "##Blk", $"{Language.Block} (Ctrl+Click)")
                     && ImGui.GetIO().KeyCtrl && fighter != null) {
                     var fullName = fighter.FullName;
                     state.RegisteredFighters.RemoveAtSafe(i);

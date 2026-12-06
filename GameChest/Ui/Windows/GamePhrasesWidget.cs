@@ -7,13 +7,12 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
-using Dalamud.Interface.Windowing;
 
 using GameChest.Extensions;
 
 namespace GameChest;
 
-public class GamePhrasesWindow : Window {
+public class GamePhrasesWidget : Widget {
     private Plugin Plugin { get; }
 
     private int _selectedGameIndex;
@@ -32,7 +31,7 @@ public class GamePhrasesWindow : Window {
     private List<PhrasePool> ConfigPhrases => SelectedGame.ConfigPhrases;
     private PhraseCollection ActiveCollection => SelectedGame.Phrases;
 
-    public GamePhrasesWindow(Plugin plugin) : base("Game Phrases###GamePhrasesWindow") {
+    public GamePhrasesWidget(Plugin plugin) {
         Plugin = plugin;
         _games = new IGame[] {
             plugin.GameManager.FightGame,
@@ -48,14 +47,14 @@ public class GamePhrasesWindow : Window {
             plugin.GameManager.DiceBlackjackGame,
         };
         _gameNames = _games.Select(g => g.Name).ToArray();
-        Size = ImGuiHelpers.ScaledVector2(700, 500);
-        SizeCondition = ImGuiCond.FirstUseEver;
-        SizeConstraints = new WindowSizeConstraints {
-            MinimumSize = ImGuiHelpers.ScaledVector2(100, 100),
-        };
     }
 
-    public void OpenToGame(GameMode mode, string? categoryId = null) {
+    // selection requested by PluginUi.OpenPhrases, applied on the next draw (the page is created on first show)
+    private static (GameMode Mode, string? CategoryId)? _pendingSelection;
+
+    public static void SelectOnShow(GameMode mode, string? categoryId = null) => _pendingSelection = (mode, categoryId);
+
+    private void SelectGame(GameMode mode, string? categoryId) {
         var idx = Array.FindIndex(_games, g => g.Mode == mode);
         if (idx < 0) return;
         _selectedGameIndex = idx;
@@ -67,7 +66,6 @@ public class GamePhrasesWindow : Window {
         _newPhraseWeight = 1.0f;
         _searchPhrase = string.Empty;
         _previewText = null;
-        IsOpen = true;
     }
 
     private void SaveAndReload() {
@@ -91,6 +89,11 @@ public class GamePhrasesWindow : Window {
     }
 
     public override void Draw() {
+        if (_pendingSelection is { } pending) {
+            _pendingSelection = null;
+            SelectGame(pending.Mode, pending.CategoryId);
+        }
+
         ImGui.Text("Game:");
         ImGui.SameLine();
         ImGui.SetNextItemWidth(150 * ImGuiHelpers.GlobalScale);
@@ -217,18 +220,18 @@ public class GamePhrasesWindow : Window {
                         ImGui.Text($"{phrase.Weight:0.#}");
 
                     ImGui.TableNextColumn();
-                    if (ImGuiUtil.IconButton(FontAwesomeIcon.PencilAlt, $"##edit{origIdx}", "Edit")) {
+                    if (ImUi.IconButton(FontAwesomeIcon.PencilAlt, $"##edit{origIdx}", "Edit")) {
                         _editingPhraseIndex = origIdx;
                         _newPhraseText = phrase.Text;
                         _newPhraseWeight = phrase.Weight;
                         _previewText = null;
                     }
                     ImGui.SameLine();
-                    if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.Trash, $"##del{origIdx}", "Remove")) {
+                    if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##del{origIdx}", "Remove")) {
                         if (ImGui.GetIO().KeyCtrl)
                             deleteIdx = origIdx;
                     }
-                    ImGuiUtil.ToolTip("Ctrl+Click to remove.");
+                    ImUi.ToolTip("Ctrl+Click to remove.");
 
                     ImGui.PopID();
                 }
@@ -266,7 +269,7 @@ public class GamePhrasesWindow : Window {
             (pool ?? EnsurePool(meta.Id)).Enabled = enabled;
             SaveAndReload();
         }
-        ImGuiUtil.ToolTip("Auto send phrases in each game stage");
+        ImUi.ToolTip("Auto send phrases in each game stage");
 
         ImGui.SameLine();
         var useSeq = pool?.UseSequence ?? false;
@@ -274,13 +277,13 @@ public class GamePhrasesWindow : Window {
             (pool ?? EnsurePool(meta.Id)).UseSequence = useSeq;
             SaveAndReload();
         }
-        ImGuiUtil.ToolTip("Play phrases in fixed order instead of randomly.\nDrag rows to reorder.");
+        ImUi.ToolTip("Play phrases in fixed order instead of randomly.\nDrag rows to reorder.");
         ImGui.SameLine();
-        if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.Undo, "##ResetDefaults", "Reset to defaults")) {
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.Undo, ImUiTone.Danger, "##ResetDefaults", "Reset to defaults")) {
             if (ImGui.GetIO().KeyCtrl)
                 ResetCategoryToDefaults(meta);
         }
-        ImGuiUtil.ToolTip("Ctrl+Click to reset this category to defaults.");
+        ImUi.ToolTip("Ctrl+Click to reset this category to defaults.");
         if (meta.Variables.Length > 0) {
             ImGui.TextDisabled($"Variables:  {string.Join("  ", meta.Variables)}");
         }

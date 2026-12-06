@@ -8,29 +8,23 @@ using Dalamud.Interface;
 using Dalamud.Interface.Components;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
-using Dalamud.Interface.Windowing;
 
 using GameChest.Resources;
-using GameChest.Util;
-using GameChest.Util.ImGuiExt;
 
 namespace GameChest;
 
-public class SettingsWindow : Window {
+public class SettingsWidget : Widget {
     private Plugin Plugin { get; }
     private string _customCommandInput = string.Empty;
     private XivChatType _bulkOutputChannel = XivChatType.Say;
+    private readonly ThemeEditor _themeEditor;
 
-    public SettingsWindow(Plugin plugin) : base($"{Plugin.Name} {Language.SettingsTitle}###SettingsWindow") {
+    public SettingsWidget(Plugin plugin) {
         Plugin = plugin;
-        Size = ImGuiHelpers.ScaledVector2(400, 390);
-        SizeCondition = ImGuiCond.FirstUseEver;
-        SizeConstraints = new WindowSizeConstraints {
-            MinimumSize = ImGuiHelpers.ScaledVector2(100, 100),
-        };
+        _themeEditor = new ThemeEditor(plugin.Config, plugin.Config.Save);
     }
 
-    public override void OnOpen() {
+    public override void OnShow() {
         _customCommandInput = Plugin.Config.CustomCommand;
     }
 
@@ -47,6 +41,9 @@ public class SettingsWindow : Window {
         DrawWindowSection();
         ImGui.Spacing();
         ImGui.Spacing();
+        DrawAppearanceSection();
+        ImGui.Spacing();
+        ImGui.Spacing();
         DrawDeveloperSection();
         ImGui.Spacing();
         ImGui.Spacing();
@@ -56,7 +53,7 @@ public class SettingsWindow : Window {
     }
 
     private void DrawGeneralSection() {
-        using (ImGuiGroupPanel.BeginGroupPanel(Language.SettingsGeneralTab)) {
+        using (ImUi.GroupPanel(Language.SettingsGeneralTab)) {
             var listenToRollMessages = Plugin.Config.ListenToRollMessages;
             if (ImGui.Checkbox("Listen to roll messages##ListenToRollMessages", ref listenToRollMessages)) {
                 Plugin.Config.ListenToRollMessages = listenToRollMessages;
@@ -91,7 +88,7 @@ public class SettingsWindow : Window {
                             Plugin.Config.ListenedChatTypes.Remove(chatType);
                             Plugin.Config.Save();
                         }
-                        ImGuiUtil.ToolTip(Language.ConfirmationInstructionTooltip);
+                        ImUi.ToolTip(Language.ConfirmationInstructionTooltip);
                     }
                     ImGui.EndListBox();
                 }
@@ -104,14 +101,14 @@ public class SettingsWindow : Window {
             ImGui.SetNextItemWidth(250);
             Plugin.Config.HighlightColor = ImGuiComponents.ColorPickerWithPalette(1, "##MacroColorInput", Plugin.Config.HighlightColor);
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Undo, "##ResetHighlightColorBtn", "Reset")) {
-                Plugin.Config.HighlightColor = Style.Colors.Yellow;
+            if (ImUi.IconButton(FontAwesomeIcon.Undo, "##ResetHighlightColorBtn", "Reset")) {
+                Plugin.Config.HighlightColor = Configuration.DefaultHighlightColor;
             }
 
             ImGui.Spacing();
 
             ImGui.Text("Custom Command");
-            ImGuiUtil.ToolTip("Optional alias command (e.g. /fclub).");
+            ImUi.ToolTip("Optional alias command (e.g. /fclub).");
             ImGui.SetNextItemWidth(150 * ImGuiHelpers.GlobalScale);
             ImGui.InputTextWithHint("##CustomCommand", "/fclub", ref _customCommandInput, 32);
             ImGui.SameLine();
@@ -126,7 +123,7 @@ public class SettingsWindow : Window {
     }
 
     private void DrawOutputChannelSection() {
-        using (ImGuiGroupPanel.BeginGroupPanel("Output Channel")) {
+        using (ImUi.GroupPanel("Output Channel")) {
             ImGui.TextDisabled("Set output channel for all games at once.");
             ImGui.Spacing();
             OutputChannelCombo.Draw("##BulkOutputChannel", ref _bulkOutputChannel, 180f * ImGuiHelpers.GlobalScale);
@@ -139,13 +136,13 @@ public class SettingsWindow : Window {
     }
 
     private void DrawPhraseDelaySection() {
-        using (ImGuiGroupPanel.BeginGroupPanel("Phrase Delay")) {
+        using (ImUi.GroupPanel("Phrase Delay")) {
             var enabled = Plugin.Config.PhraseDelayEnabled;
             if (ImGui.Checkbox("Enable random delay##PhraseDelayEnabled", ref enabled)) {
                 Plugin.Config.PhraseDelayEnabled = enabled;
                 Plugin.Config.Save();
             }
-            ImGuiUtil.HelpMarker("Adds a random delay before sending each phrase, making announcements feel more natural.");
+            ImUi.HelpMarker("Adds a random delay before sending each phrase, making announcements feel more natural.");
 
             using (ImRaii.Disabled(!Plugin.Config.PhraseDelayEnabled)) {
                 ImGui.Spacing();
@@ -174,7 +171,7 @@ public class SettingsWindow : Window {
     }
 
     private void DrawWindowSection() {
-        using (ImGuiGroupPanel.BeginGroupPanel("Window")) {
+        using (ImUi.GroupPanel("Window")) {
             var openOnStartup = Plugin.Config.OpenOnStartup;
             if (ImGui.Checkbox(Language.SettingsWindowOpenOnStartup, ref openOnStartup)) {
                 Plugin.Config.OpenOnStartup = openOnStartup;
@@ -191,18 +188,27 @@ public class SettingsWindow : Window {
             if (ImGui.Checkbox(Language.SettingsWindowAllowCloseWithEscape, ref allowCloseWithEscape)) {
                 Plugin.Config.AllowCloseWithEscape = allowCloseWithEscape;
                 Plugin.Config.Save();
+                Plugin.Ui.MainWindow.UpdateWindowConfig();
             }
         }
     }
 
+    private void DrawAppearanceSection() {
+        using (ImUi.GroupPanel("Appearance")) {
+            _themeEditor.DrawSelector();
+            if (ImGui.CollapsingHeader("Theme Editor##GcThemeEditor"))
+                _themeEditor.DrawEditor();
+        }
+    }
+
     private void DrawDeveloperSection() {
-        using (ImGuiGroupPanel.BeginGroupPanel("Developer")) {
+        using (ImUi.GroupPanel("Developer")) {
             var debugMode = Plugin.Config.DebugMode;
             if (ImGui.Checkbox("Debug Mode##DebugMode", ref debugMode)) {
                 Plugin.Config.DebugMode = debugMode;
                 Plugin.Config.Save();
             }
-            ImGuiUtil.HelpMarker("""
+            ImUi.HelpMarker("""
             Enables the Simulate Roll button on all game windows.
             Useful for solo testing and learning the games.
             """);

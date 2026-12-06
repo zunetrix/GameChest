@@ -5,11 +5,10 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 
-using GameChest.Util.ImGuiExt;
 
 namespace GameChest;
 
-public class DiceRoyaleSettingsWindow : Window {
+public class DiceRoyaleSettingsWindow : ThemedWindow {
     private Plugin Plugin { get; }
 
     public DiceRoyaleSettingsWindow(Plugin plugin) : base("Dice Royale - Settings###DiceRoyaleSettingsWindow") {
@@ -20,7 +19,7 @@ public class DiceRoyaleSettingsWindow : Window {
 
     public override void Draw() {
         var cfg = Plugin.Config.DiceRoyale;
-        using (ImGuiGroupPanel.BeginGroupPanel("General")) {
+        using (ImUi.GroupPanel("General")) {
             var outChannel = cfg.OutputChannel;
             if (OutputChannelCombo.Draw("##DrOutput", ref outChannel, 180f * ImGuiHelpers.GlobalScale)) {
                 cfg.OutputChannel = outChannel;
@@ -43,10 +42,10 @@ public class DiceRoyaleSettingsWindow : Window {
                 cfg.AllowChatElimination = allowChat;
                 Plugin.Config.Save();
             }
-            ImGuiUtil.ToolTip("Allows the selected player to type the name of the person to eliminate in chat");
+            ImUi.ToolTip("Allows the selected player to type the name of the person to eliminate in chat");
         }
         ImGui.Spacing();
-        using (ImGuiGroupPanel.BeginGroupPanel("Roll Ranges")) {
+        using (ImUi.GroupPanel("Roll Ranges")) {
             using (ImRaii.PushColor(ImGuiCol.Text, Style.Colors.Red)) ImGui.Text("1-20   Eliminated");
             using (ImRaii.PushColor(ImGuiCol.Text, Style.Colors.Gray)) ImGui.Text("21-60  Survive");
             using (ImRaii.PushColor(ImGuiCol.Text, Style.Colors.Green)) ImGui.Text("61-90  Advantage");

@@ -4,11 +4,10 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Windowing;
 
-using GameChest.Util.ImGuiExt;
 
 namespace GameChest;
 
-public class WordGuessSettingsWindow : Window {
+public class WordGuessSettingsWindow : ThemedWindow {
     private Plugin Plugin { get; }
 
     public WordGuessSettingsWindow(Plugin plugin)
@@ -24,7 +23,7 @@ public class WordGuessSettingsWindow : Window {
     public override void Draw() {
         var cfg = Plugin.Config.WordGuess;
 
-        using (ImGuiGroupPanel.BeginGroupPanel("Match")) {
+        using (ImUi.GroupPanel("Match")) {
             ImGui.AlignTextToFramePadding();
             ImGui.Text("Output Channel");
             ImGui.SameLine();
@@ -54,7 +53,7 @@ public class WordGuessSettingsWindow : Window {
                 cfg.AllowPartialMatch = partial;
                 Plugin.Config.Save();
             }
-            ImGuiUtil.ToolTip("Accept answer if it is contained anywhere in the player's message.");
+            ImUi.ToolTip("Accept answer if it is contained anywhere in the player's message.");
 
             var caseSens = cfg.CaseSensitive;
             if (ImGui.Checkbox("Case Sensitive##WgCaseSensitive", ref caseSens)) {
@@ -67,18 +66,18 @@ public class WordGuessSettingsWindow : Window {
                 cfg.AutoAdvance = autoAdv;
                 Plugin.Config.Save();
             }
-            ImGuiUtil.ToolTip("Automatically start the next question after a round ends (won or timed out).");
+            ImUi.ToolTip("Automatically start the next question after a round ends (won or timed out).");
         }
 
         ImGui.Spacing();
 
-        using (ImGuiGroupPanel.BeginGroupPanel("Timer")) {
+        using (ImUi.GroupPanel("Timer")) {
             var useTimer = cfg.UseGlobalTimer;
             if (ImGui.Checkbox("Global Timer##WgUseTimer", ref useTimer)) {
                 cfg.UseGlobalTimer = useTimer;
                 Plugin.Config.Save();
             }
-            ImGuiUtil.ToolTip("Apply a countdown to every question. Individual questions can override with their own timer.");
+            ImUi.ToolTip("Apply a countdown to every question. Individual questions can override with their own timer.");
 
             if (cfg.UseGlobalTimer) {
                 ImGui.SameLine();
@@ -100,13 +99,13 @@ public class WordGuessSettingsWindow : Window {
 
         ImGui.Spacing();
 
-        using (ImGuiGroupPanel.BeginGroupPanel("Hint")) {
+        using (ImUi.GroupPanel("Hint")) {
             var revealHint = cfg.RevealHint;
             if (ImGui.Checkbox("Auto Reveal Hint##WgRevealHint", ref revealHint)) {
                 cfg.RevealHint = revealHint;
                 Plugin.Config.Save();
             }
-            ImGuiUtil.ToolTip("Automatically publish the question's hint after a delay. Only applies to questions that have a hint configured.");
+            ImUi.ToolTip("Automatically publish the question's hint after a delay. Only applies to questions that have a hint configured.");
 
             if (cfg.RevealHint) {
                 ImGui.SameLine();

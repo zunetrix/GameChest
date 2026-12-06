@@ -4,18 +4,15 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
-using Dalamud.Interface.Windowing;
 
 namespace GameChest;
 
-public class AssassinGameWindow : Window {
+public class AssassinGameWidget : Widget {
     private Plugin Plugin { get; }
     private string _addPlayerInput = string.Empty;
 
-    public AssassinGameWindow(Plugin plugin) : base("Assassin###AssassinGameWindow") {
+    public AssassinGameWidget(Plugin plugin) {
         Plugin = plugin;
-        Size = ImGuiHelpers.ScaledVector2(460, 420);
-        SizeCondition = ImGuiCond.FirstUseEver;
     }
 
     public override void Draw() {
@@ -36,21 +33,21 @@ public class AssassinGameWindow : Window {
 
     private void DrawControls(AssassinGame game, AssassinGameState state) {
         if (state.Phase is AssassinPhase.Idle or AssassinPhase.Finished) {
-            if (ImGuiUtil.SuccessButton("Begin Registration##AgBeginReg")) game.BeginRegistration();
+            if (ImUi.ButtonStyled("Begin Registration##AgBeginReg", ImUiTone.Success)) game.BeginRegistration();
         } else if (state.Phase == AssassinPhase.Registering) {
             using (ImRaii.Disabled(state.Players.Count < Plugin.Config.AssassinGame.MinPlayers))
-                if (ImGuiUtil.SuccessButton("Assign Targets##AgAssign")) game.AssignTargets();
+                if (ImUi.ButtonStyled("Assign Targets##AgAssign", ImUiTone.Success)) game.AssignTargets();
             if (state.Players.Count < Plugin.Config.AssassinGame.MinPlayers)
-                ImGuiUtil.ToolTip($"Need at least {Plugin.Config.AssassinGame.MinPlayers} players.");
+                ImUi.ToolTip($"Need at least {Plugin.Config.AssassinGame.MinPlayers} players.");
         }
 
         ImGui.SameLine();
         using (ImRaii.Disabled(!state.IsActive))
-            if (ImGuiUtil.DangerButton("Stop##AgStop")) game.Stop();
+            if (ImUi.ButtonStyled("Stop##AgStop", ImUiTone.Danger)) game.Stop();
 
         ImGui.SameLine();
         DrawPhaseBadge(state);
-        ImGuiUtil.HelpMarker("Each player has a secret target. GM triggers attacks. Attacker and defender both roll - higher roll wins.");
+        ImUi.HelpMarker("Each player has a secret target. GM triggers attacks. Attacker and defender both roll - higher roll wins.");
 
         var spacing = ImGui.GetStyle().ItemSpacing.X;
         var btnW = ImGui.GetFrameHeight();
@@ -59,15 +56,15 @@ public class AssassinGameWindow : Window {
         ImGui.SameLine(ImGui.GetWindowContentRegionMax().X - (btnW * btnCount + spacing * (btnCount - 1) + marginRight));
         if (Plugin.Config.DebugMode) {
             using (ImRaii.Disabled(state.Phase is not (AssassinPhase.Registering or AssassinPhase.Attacking)))
-                if (ImGuiUtil.IconButton(FontAwesomeIcon.Dice, "##AgSimRoll", "Simulate Roll"))
+                if (ImUi.IconButton(FontAwesomeIcon.Dice, "##AgSimRoll", "Simulate Roll"))
                     game.SimulateRoll();
             ImGui.SameLine();
         }
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.BookOpen, "##AgBooking", "Booking Manager")) Plugin.Ui.BookingManagerWindow.Toggle(); ImGui.SameLine(); if (ImGuiUtil.IconButton(FontAwesomeIcon.ClipboardList, "##AgPhrases", "Phrases"))
-            Plugin.Ui.GamePhrasesWindow.OpenToGame(GameMode.AssassinGame);
+        if (ImUi.IconButton(FontAwesomeIcon.BookOpen, "##AgBooking", "Booking Manager")) Plugin.Ui.OpenPage(Pages.Booking); ImGui.SameLine(); if (ImUi.IconButton(FontAwesomeIcon.ClipboardList, "##AgPhrases", "Phrases"))
+            Plugin.Ui.OpenPhrases(GameMode.AssassinGame);
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Cog, "##AgSettings", "Settings"))
-            Plugin.Ui.AssassinGameSettingsWindow.Toggle();
+        if (ImUi.IconButton(FontAwesomeIcon.Cog, "##AgSettings", "Settings"))
+            Plugin.Ui.Windows.Toggle<AssassinGameSettingsWindow>();
     }
 
     private void DrawGameTab(AssassinGame game, AssassinGameState state) {
@@ -146,7 +143,7 @@ public class AssassinGameWindow : Window {
             using (ImRaii.PushColor(ImGuiCol.Text, Style.Colors.Gray)) ImGui.Text("No history yet.");
             return;
         }
-        if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.TrashAlt, "##AgClearHist", "Ctrl+Click to clear") && ImGui.GetIO().KeyCtrl)
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.TrashAlt, ImUiTone.Danger, "##AgClearHist", "Ctrl+Click to clear") && ImGui.GetIO().KeyCtrl)
             game.MatchHistory.Clear();
         ImGui.Spacing();
         using var table = ImRaii.Table("##AgHistTable", 3, ImGuiTableFlags.RowBg | ImGuiTableFlags.NoSavedSettings);

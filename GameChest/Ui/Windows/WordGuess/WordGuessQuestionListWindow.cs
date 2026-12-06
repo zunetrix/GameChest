@@ -12,7 +12,7 @@ using GameChest.Extensions;
 
 namespace GameChest;
 
-public class WordGuessQuestionListWindow : Window {
+public class WordGuessQuestionListWindow : ThemedWindow {
     private Plugin Plugin { get; }
 
     private int _selectedIndex = -1;
@@ -63,7 +63,7 @@ public class WordGuessQuestionListWindow : Window {
         // Header: count + Add New button
         ImGui.Text($"Questions ({Questions.Count})");
         ImGui.SameLine();
-        if (ImGuiUtil.SuccessIconButton(FontAwesomeIcon.Plus, "##WqAddNew", "Add New Question")) {
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.Plus, ImUiTone.Success, "##WqAddNew", "Add New Question")) {
             _isNewItem = true;
             _selectedIndex = -1;
             _editQuestion = string.Empty;
@@ -174,7 +174,7 @@ public class WordGuessQuestionListWindow : Window {
 
         // Question text
         ImGui.Text("Question *");
-        ImGuiUtil.ToolTip("What is shown/announced to the players.");
+        ImUi.ToolTip("What is shown/announced to the players.");
         ImGui.SetNextItemWidth(-1);
         var multiH = ImGui.GetTextLineHeight() * 3 + ImGui.GetStyle().FramePadding.Y * 4;
         ImGui.InputTextMultiline("##WqQuestion", ref _editQuestion, 500, new Vector2(-1, multiH));
@@ -183,7 +183,7 @@ public class WordGuessQuestionListWindow : Window {
 
         // Answer
         ImGui.Text("Answer *");
-        ImGuiUtil.ToolTip("Exact text players must type to win.");
+        ImUi.ToolTip("Exact text players must type to win.");
         ImGui.SetNextItemWidth(-1);
         ImGui.InputText("##WqAnswer", ref _editAnswer, 200);
 
@@ -202,7 +202,7 @@ public class WordGuessQuestionListWindow : Window {
 
         // Per-question timer override
         ImGui.Checkbox("Override Timer##WqHasTimer", ref _editHasTimer);
-        ImGuiUtil.ToolTip("Override the global timer for this specific question.");
+        ImUi.ToolTip("Override the global timer for this specific question.");
         if (_editHasTimer) {
             ImGui.SameLine();
             ImGui.SetNextItemWidth(55f * ImGuiHelpers.GlobalScale);
@@ -244,13 +244,13 @@ public class WordGuessQuestionListWindow : Window {
         }
 
         if (!canSave)
-            ImGuiUtil.ToolTip("Question and Answer fields are required.");
+            ImUi.ToolTip("Question and Answer fields are required.");
 
         if (!isNew) {
             ImGui.SameLine();
 
             // Delete
-            if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.Trash, "##WqDelete", "Ctrl+Click to delete")
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, "##WqDelete", "Ctrl+Click to delete")
                 && ImGui.GetIO().KeyCtrl) {
                 Questions.RemoveAt(_selectedIndex);
                 Plugin.Config.Save();
@@ -258,7 +258,7 @@ public class WordGuessQuestionListWindow : Window {
                 if (_selectedIndex >= 0) LoadForEdit(Questions[_selectedIndex]);
                 else { _selectedIndex = -1; }
             }
-            ImGuiUtil.ToolTip("Ctrl+Click to delete.");
+            ImUi.ToolTip("Ctrl+Click to delete.");
         }
     }
 

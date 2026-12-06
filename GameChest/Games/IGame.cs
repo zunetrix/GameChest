@@ -12,7 +12,7 @@ public interface IGame {
     bool IsActive { get; }
     bool IsRegistering { get; }
     GamePhase Phase { get; }
-    ImGuiMessageDisplay Notification { get; }
+    GameNotification Notification { get; }
     IReadOnlyList<PhraseCategoryMeta> PhraseCategories { get; }
     PhraseCollection Phrases { get; }
     List<PhrasePool> ConfigPhrases { get; }

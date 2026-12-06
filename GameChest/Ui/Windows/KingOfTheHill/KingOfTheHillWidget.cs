@@ -4,18 +4,15 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
-using Dalamud.Interface.Windowing;
 
 namespace GameChest;
 
-public class KingOfTheHillWindow : Window {
+public class KingOfTheHillWidget : Widget {
     private Plugin Plugin { get; }
     private string _addPlayerInput = string.Empty;
 
-    public KingOfTheHillWindow(Plugin plugin) : base("King of the Hill###KingOfTheHillWindow") {
+    public KingOfTheHillWidget(Plugin plugin) {
         Plugin = plugin;
-        Size = ImGuiHelpers.ScaledVector2(420, 380);
-        SizeCondition = ImGuiCond.FirstUseEver;
     }
 
     public override void Draw() {
@@ -36,21 +33,21 @@ public class KingOfTheHillWindow : Window {
 
     private void DrawControls(KingOfTheHillGame game, KingOfTheHillState state) {
         if (state.Phase is KingOfTheHillPhase.Idle or KingOfTheHillPhase.Finished) {
-            if (ImGuiUtil.SuccessButton("Begin Registration##KothBeginReg")) game.BeginRegistration();
+            if (ImUi.ButtonStyled("Begin Registration##KothBeginReg", ImUiTone.Success)) game.BeginRegistration();
         } else if (state.Phase == KingOfTheHillPhase.Registering) {
             using (ImRaii.Disabled(state.Players.Count < Plugin.Config.KingOfTheHill.MinPlayers))
-                if (ImGuiUtil.SuccessButton("Start##KothStart")) game.StartRolling();
+                if (ImUi.ButtonStyled("Start##KothStart", ImUiTone.Success)) game.StartRolling();
         } else if (state.Phase == KingOfTheHillPhase.Rolling) {
-            if (ImGuiUtil.SuccessButton("Close Round##KothClose")) game.CloseRound();
+            if (ImUi.ButtonStyled("Close Round##KothClose", ImUiTone.Success)) game.CloseRound();
         }
 
         ImGui.SameLine();
         using (ImRaii.Disabled(!state.IsActive))
-            if (ImGuiUtil.DangerButton("Stop##KothStop")) game.Stop();
+            if (ImUi.ButtonStyled("Stop##KothStop", ImUiTone.Danger)) game.Stop();
 
         ImGui.SameLine();
         DrawPhaseBadge(state);
-        ImGuiUtil.HelpMarker("""
+        ImUi.HelpMarker("""
         Highest roll becomes King.
         Hold the crown for the configured rounds to win.
         """);
@@ -62,15 +59,15 @@ public class KingOfTheHillWindow : Window {
         ImGui.SameLine(ImGui.GetWindowContentRegionMax().X - (btnW * btnCount + spacing * (btnCount - 1) + marginRight));
         if (Plugin.Config.DebugMode) {
             using (ImRaii.Disabled(state.Phase is not (KingOfTheHillPhase.Registering or KingOfTheHillPhase.Rolling)))
-                if (ImGuiUtil.IconButton(FontAwesomeIcon.Dice, "##KothSimRoll", "Simulate Roll"))
+                if (ImUi.IconButton(FontAwesomeIcon.Dice, "##KothSimRoll", "Simulate Roll"))
                     game.SimulateRoll();
             ImGui.SameLine();
         }
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.BookOpen, "##KothBooking", "Booking Manager")) Plugin.Ui.BookingManagerWindow.Toggle(); ImGui.SameLine(); if (ImGuiUtil.IconButton(FontAwesomeIcon.ClipboardList, "##KothPhrases", "Phrases"))
-            Plugin.Ui.GamePhrasesWindow.OpenToGame(GameMode.KingOfTheHill);
+        if (ImUi.IconButton(FontAwesomeIcon.BookOpen, "##KothBooking", "Booking Manager")) Plugin.Ui.OpenPage(Pages.Booking); ImGui.SameLine(); if (ImUi.IconButton(FontAwesomeIcon.ClipboardList, "##KothPhrases", "Phrases"))
+            Plugin.Ui.OpenPhrases(GameMode.KingOfTheHill);
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Cog, "##KothSettings", "Settings"))
-            Plugin.Ui.KingOfTheHillSettingsWindow.Toggle();
+        if (ImUi.IconButton(FontAwesomeIcon.Cog, "##KothSettings", "Settings"))
+            Plugin.Ui.Windows.Toggle<KingOfTheHillSettingsWindow>();
     }
 
     private void DrawGameTab(KingOfTheHillGame game, KingOfTheHillState state) {
@@ -139,7 +136,7 @@ public class KingOfTheHillWindow : Window {
             using (ImRaii.PushColor(ImGuiCol.Text, Style.Colors.Gray)) ImGui.Text("No history yet.");
             return;
         }
-        if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.TrashAlt, "##KothClearHist", "Ctrl+Click to clear") && ImGui.GetIO().KeyCtrl)
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.TrashAlt, ImUiTone.Danger, "##KothClearHist", "Ctrl+Click to clear") && ImGui.GetIO().KeyCtrl)
             game.MatchHistory.Clear();
         ImGui.Spacing();
         using var table = ImRaii.Table("##KothHistTable", 3, ImGuiTableFlags.RowBg | ImGuiTableFlags.NoSavedSettings);

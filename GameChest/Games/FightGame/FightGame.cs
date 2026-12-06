@@ -34,7 +34,7 @@ public class FightGame : GameBase, IChatConsumer {
 
     public override void Start() {
         if (_state.RegisteredFighters.Count < 2) {
-            DalamudApi.PluginLog.Warning("FightGame.Start: need 2 registered fighters.");
+            Plugin.Log.Warning("FightGame.Start: need 2 registered fighters.");
             return;
         }
 
@@ -107,8 +107,7 @@ public class FightGame : GameBase, IChatConsumer {
         _state.Phase = FightPhase.Registering;
         _state.RegistrationReminderAt = DateTime.UtcNow.AddSeconds(Cfg.RegistrationReminderSeconds);
 
-        var localPlayer = DalamudApi.PlayerState;
-        var gmName = localPlayer.CharacterName;
+        var gmName = Plugin.LocalPlayerName;
         var vars = new Dictionary<string, string> {
             ["max"] = Cfg.MaxRollAllowed.ToString(),
             ["hp"] = Cfg.PlayerAHealth.ToString(),
@@ -119,7 +118,7 @@ public class FightGame : GameBase, IChatConsumer {
 
     public void ProcessChatMessage(string senderFullName, string message, XivChatType chatType) {
         if (Cfg.RegisterByPhrase && message.Contains(Cfg.JoinGamePhrase, StringComparison.InvariantCultureIgnoreCase)) {
-            DalamudApi.PluginLog.Debug($"{senderFullName} try join the game via phrase");
+            Plugin.Log.Debug($"{senderFullName} try join the game via phrase");
             TryJoin(senderFullName, JoinSource.Chat);
         }
     }
@@ -162,13 +161,13 @@ public class FightGame : GameBase, IChatConsumer {
     private void ProcessInitiative(Roll roll) {
         if (_state.PlayerA == null || _state.PlayerB == null) return;
         if (roll.OutOf != Cfg.MaxRollAllowed) {
-            DalamudApi.PluginLog.Debug($"Initiative ignored: OutOf={roll.OutOf} expected={Cfg.MaxRollAllowed} player={roll.PlayerName}");
+            Plugin.Log.Debug($"Initiative ignored: OutOf={roll.OutOf} expected={Cfg.MaxRollAllowed} player={roll.PlayerName}");
             return;
         }
 
         bool isA = PlayerName.Matches(roll.PlayerName, _state.PlayerA.FullName);
         bool isB = PlayerName.Matches(roll.PlayerName, _state.PlayerB.FullName);
-        DalamudApi.PluginLog.Debug($"Initiative roll: player={roll.PlayerName} isA={isA}({_state.PlayerA.FullName}) isB={isB}({_state.PlayerB.FullName})");
+        Plugin.Log.Debug($"Initiative roll: player={roll.PlayerName} isA={isA}({_state.PlayerA.FullName}) isB={isB}({_state.PlayerB.FullName})");
         if (!isA && !isB) return;
 
         if (isA && _state.InitiativeRollA == null) {

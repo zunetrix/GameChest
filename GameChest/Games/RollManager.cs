@@ -1,32 +1,37 @@
 using System;
 
+using Dalamud.Plugin.Services;
+
 using GameChest.Extensions;
 
 namespace GameChest;
 
+/// <summary>Entry point of every detected roll: drops blocked players, then hands the roll to the active games.</summary>
 public class RollManager {
-    private readonly Plugin Plugin;
+    private readonly Configuration _config;
+    private readonly GameManager _games;
+    private readonly IPluginLog _log;
 
-    public RollManager(Plugin plugin) {
-        Plugin = plugin;
+    internal RollManager(Configuration config, GameManager games, IPluginLog log) {
+        _config = config;
+        _games = games;
+        _log = log;
     }
 
     public void ProcessIncomingRollMessage(string fullName, int result, int outOf) {
-        if (!Plugin.GameManager.AnyGameActive)
+        if (!_games.AnyGameActive)
             return;
 
-        if (Plugin.Config.IsBlockListActive && Plugin.Config.Blocklist.ContainsPlayer(fullName)) {
-            // DalamudApi.PluginLog.Warning($"{fullName} is on the blocklist and will be ignored");
-
-            foreach (var game in Plugin.GameManager.AllGames)
+        if (_config.IsBlockListActive && _config.Blocklist.ContainsPlayer(fullName)) {
+            foreach (var game in _games.AllGames)
                 if (game.IsRegistering) game.Notification.ShowError($"Player {fullName} attempted to roll but is on the blocklist");
             return;
         }
 
         var roll = new Roll(fullName, result, outOf);
 
-        DalamudApi.PluginLog.Debug($"Roll: {fullName} [{result}/{outOf}]");
-        Plugin.GameManager.ProcessRoll(roll);
+        _log.Debug($"Roll: {fullName} [{result}/{outOf}]");
+        _games.ProcessRoll(roll);
     }
 }
 

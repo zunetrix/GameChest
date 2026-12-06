@@ -55,7 +55,13 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\GameChest\GameChest2.csproj" />
+        <ProjectReference Include="GameLogic\GameChest.GameLogic.csproj" />
+    </ItemGroup>
+
+    <!-- GameLogic/ is its own project (the "GameChest" assembly under test): keep its stubs and build output out of this one -->
+    <ItemGroup>
+        <Compile Remove="GameLogic\**" />
+        <None Remove="GameLogic\**" />
     </ItemGroup>
 
     <ItemGroup>

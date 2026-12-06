@@ -38,9 +38,26 @@
     <PackageReference Include="Fody" Version="6.9.3" PrivateAssets="all" />
     <PackageReference Include="Resourcer.Fody" Version="1.8.1" PrivateAssets="all" />
   </ItemGroup>
+  <!-- Shared library: git submodule at <repo>/ZuneCommon. Initialize it with: git submodule update, init option.
+       Without the submodule, falls back to a sibling checkout (<workspace>/ZuneCommon) with a build warning.
+       Override ZuneCommonDir to build against another checkout: -p:ZuneCommonDir=D:/workspace/ZuneCommon/ -->
+  <PropertyGroup>
+    <ZuneCommonDir Condition="'$(ZuneCommonDir)' == '' and Exists('$(MSBuildThisFileDirectory)..\ZuneCommon\ZuneCommon\ZuneCommon.csproj')">$(MSBuildThisFileDirectory)..\ZuneCommon\</ZuneCommonDir>
+    <ZuneCommonFallback Condition="'$(ZuneCommonDir)' == ''">true</ZuneCommonFallback>
+    <ZuneCommonDir Condition="'$(ZuneCommonDir)' == ''">$(MSBuildThisFileDirectory)..\..\ZuneCommon\</ZuneCommonDir>
+  </PropertyGroup>
   <ItemGroup>
-    <!-- Stubs are only compiled in GameChest2.csproj (test build) -->
-    <Compile Remove="Stubs\**" />
+    <ProjectReference Include="$(ZuneCommonDir)ZuneCommon\ZuneCommon.csproj" />
+  </ItemGroup>
+  <Target Name="WarnZuneCommonFallback" BeforeTargets="Build" Condition="'$(ZuneCommonFallback)' == 'true'">
+    <Warning Text="ZuneCommon submodule not found; building against the sibling checkout $(ZuneCommonDir). Run 'git submodule update --init' to use the pinned version." />
+  </Target>
+  <!-- Global usings for the plugin build only: the test build (GameChest.Tests/GameLogic) does not reference ZuneCommon -->
+  <ItemGroup>
+    <Using Include="ZuneCommon" />
+    <Using Include="ZuneCommon.Ui" />
+    <Using Include="ZuneCommon.Game" />
+    <Using Include="ZuneCommon.Util" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Update="Resources\Language.resx">

@@ -5,22 +5,19 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
-using Dalamud.Interface.Windowing;
 
 namespace GameChest;
 
-public class TavernBrawlWindow : Window {
+public class DiceRoyaleWidget : Widget {
     private Plugin Plugin { get; }
     private string _addPlayerInput = string.Empty;
 
-    public TavernBrawlWindow(Plugin plugin) : base("Tavern Brawl###TavernBrawlWindow") {
+    public DiceRoyaleWidget(Plugin plugin) {
         Plugin = plugin;
-        Size = ImGuiHelpers.ScaledVector2(420, 400);
-        SizeCondition = ImGuiCond.FirstUseEver;
     }
 
     public override void Draw() {
-        var game = Plugin.GameManager.TavernBrawlGame;
+        var game = Plugin.GameManager.DiceRoyaleGame;
         var state = game.State;
 
         game.Notification.Draw();
@@ -29,32 +26,33 @@ public class TavernBrawlWindow : Window {
         ImGui.Separator();
         ImGui.Spacing();
 
-        using var tabs = ImRaii.TabBar("##TbTabs");
+        using var tabs = ImRaii.TabBar("##DrTabs");
         if (!tabs) return;
         DrawGameTab(game, state);
         DrawHistoryTab(game);
     }
 
-    private void DrawControls(TavernBrawlGame game, TavernBrawlState state) {
-        if (state.Phase is TavernBrawlPhase.Idle or TavernBrawlPhase.Finished) {
-            if (ImGuiUtil.SuccessButton("Begin Registration##TbBeginReg")) game.BeginRegistration();
-        } else if (state.Phase == TavernBrawlPhase.Registering) {
-            using (ImRaii.Disabled(state.Players.Count < Plugin.Config.TavernBrawl.MinPlayers))
-                if (ImGuiUtil.SuccessButton("Start##TbStart")) game.StartRolling();
-        } else if (state.Phase == TavernBrawlPhase.Rolling) {
-            if (ImGuiUtil.SuccessButton("Close Round##TbClose")) game.CloseRound();
+    private void DrawControls(DiceRoyaleGame game, DiceRoyaleState state) {
+        if (state.Phase is DiceRoyalePhase.Idle or DiceRoyalePhase.Finished) {
+            if (ImUi.ButtonStyled("Begin Registration##DrBeginReg", ImUiTone.Success)) game.BeginRegistration();
+        } else if (state.Phase == DiceRoyalePhase.Registering) {
+            using (ImRaii.Disabled(state.Players.Count < Plugin.Config.DiceRoyale.MinPlayers))
+                if (ImUi.ButtonStyled("Start##DrStart", ImUiTone.Success)) game.StartRolling();
+        } else if (state.Phase == DiceRoyalePhase.Rolling) {
+            if (ImUi.ButtonStyled("Close Round##DrClose", ImUiTone.Success)) game.CloseRound();
         }
 
         ImGui.SameLine();
         using (ImRaii.Disabled(!state.IsActive))
-            if (ImGuiUtil.DangerButton("Stop##TbStop")) game.Stop();
+            if (ImUi.ButtonStyled("Stop##DrStop", ImUiTone.Danger)) game.Stop();
 
         ImGui.SameLine();
         DrawPhaseBadge(state);
-        ImGuiUtil.HelpMarker("""
-        Each round:
-        lowest roll is knocked out
-        highest roll eliminates another player
+        ImUi.HelpMarker("""
+        Roll ranges determine fate each round:
+        1-20 eliminated,
+        61-90 advantage,
+        91-100 eliminate another player
         """);
 
         var spacing = ImGui.GetStyle().ItemSpacing.X;
@@ -63,74 +61,74 @@ public class TavernBrawlWindow : Window {
         var btnCount = Plugin.Config.DebugMode ? 3 : 2;
         ImGui.SameLine(ImGui.GetWindowContentRegionMax().X - (btnW * btnCount + spacing * (btnCount - 1) + marginRight));
         if (Plugin.Config.DebugMode) {
-            using (ImRaii.Disabled(state.Phase is not (TavernBrawlPhase.Registering or TavernBrawlPhase.Rolling)))
-                if (ImGuiUtil.IconButton(FontAwesomeIcon.Dice, "##TbSimRoll", "Simulate Roll"))
+            using (ImRaii.Disabled(state.Phase is not (DiceRoyalePhase.Registering or DiceRoyalePhase.Rolling)))
+                if (ImUi.IconButton(FontAwesomeIcon.Dice, "##DrSimRoll", "Simulate Roll"))
                     game.SimulateRoll();
             ImGui.SameLine();
         }
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.BookOpen, "##TbBooking", "Booking Manager")) Plugin.Ui.BookingManagerWindow.Toggle(); ImGui.SameLine(); if (ImGuiUtil.IconButton(FontAwesomeIcon.ClipboardList, "##TbPhrases", "Phrases"))
-            Plugin.Ui.GamePhrasesWindow.OpenToGame(GameMode.TavernBrawl);
+        if (ImUi.IconButton(FontAwesomeIcon.BookOpen, "##DrBooking", "Booking Manager")) Plugin.Ui.OpenPage(Pages.Booking); ImGui.SameLine(); if (ImUi.IconButton(FontAwesomeIcon.ClipboardList, "##DrPhrases", "Phrases"))
+            Plugin.Ui.OpenPhrases(GameMode.DiceRoyale);
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Cog, "##TbSettings", "Settings"))
-            Plugin.Ui.TavernBrawlSettingsWindow.Toggle();
+        if (ImUi.IconButton(FontAwesomeIcon.Cog, "##DrSettings", "Settings"))
+            Plugin.Ui.Windows.Toggle<DiceRoyaleSettingsWindow>();
     }
 
-    private void DrawGameTab(TavernBrawlGame game, TavernBrawlState state) {
-        using var tab = ImRaii.TabItem("Game##TbGameTab");
+    private void DrawGameTab(DiceRoyaleGame game, DiceRoyaleState state) {
+        using var tab = ImRaii.TabItem("Game##DrGameTab");
         if (!tab) return;
 
         ImGui.Spacing();
 
-        if (state.Phase is TavernBrawlPhase.Idle or TavernBrawlPhase.Registering) {
-            RegistrationPanel.Draw("Tb", state.Players, ref _addPlayerInput, Plugin.Config.TavernBrawl.MinPlayers, n => game.TryJoin(n, JoinSource.Manual), Plugin);
+        if (state.Phase is DiceRoyalePhase.Idle or DiceRoyalePhase.Registering) {
+            RegistrationPanel.Draw("Dr", state.Players, ref _addPlayerInput, Plugin.Config.DiceRoyale.MinPlayers, n => game.TryJoin(n, JoinSource.Manual), Plugin);
             return;
         }
 
-        if (state.Phase == TavernBrawlPhase.Rolling) {
+        if (state.Phase == DiceRoyalePhase.Rolling) {
             using (ImRaii.PushColor(ImGuiCol.Text, Style.Colors.Yellow))
-                ImGui.Text($"Round {state.Round} - roll /random {Plugin.Config.TavernBrawl.MaxRoll}");
+                ImGui.Text($"Round {state.Round} - roll /random {Plugin.Config.DiceRoyale.MaxRoll}");
             ImGui.Spacing();
             DrawRollTable(state);
             return;
         }
 
-        if (state.Phase == TavernBrawlPhase.PendingChoice) {
+        if (state.Phase == DiceRoyalePhase.PendingElimination) {
             using (ImRaii.PushColor(ImGuiCol.Text, Style.Colors.Orange))
-                ImGui.Text($"{PlayerName.Short(state.HighestRoller ?? "")} rolled {state.HighestRoll} - select a player to eliminate:");
+                ImGui.Text($"{PlayerName.Short(state.CurrentEliminator ?? "")} must eliminate a player:");
             ImGui.Spacing();
 
             var eligible = state.Players
-                .Where(p => !p.Equals(state.HighestRoller, System.StringComparison.OrdinalIgnoreCase)
-                         && !p.Equals(state.LowestRoller, System.StringComparison.OrdinalIgnoreCase))
+                .Where(p => !p.Equals(state.CurrentEliminator, System.StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
             foreach (var p in eligible) {
-                if (ImGui.Button($"Eliminate {PlayerName.Short(p)}##TbElim_{p}"))
+                if (ImGui.Button($"Eliminate {PlayerName.Short(p)}##DrElim_{p}"))
                     game.EliminateByChoice(p);
             }
             return;
         }
 
-        if (state.Phase == TavernBrawlPhase.Finished && state.Winner != null) {
+        if (state.Phase == DiceRoyalePhase.Finished && state.Winner != null) {
             using (ImRaii.PushColor(ImGuiCol.Text, Plugin.Config.HighlightColor))
                 ImGui.Text($"Winner: {PlayerName.Short(state.Winner)}");
         }
     }
 
-    private static void DrawRollTable(TavernBrawlState state) {
-        if (!ImGui.BeginTable("##TbRollTable", 3,
+    private static void DrawRollTable(DiceRoyaleState state) {
+        if (!ImGui.BeginTable("##DrRollTable", 3,
             ImGuiTableFlags.RowBg | ImGuiTableFlags.PadOuterX | ImGuiTableFlags.NoSavedSettings)) return;
         ImGui.TableSetupColumn("Player", ImGuiTableColumnFlags.WidthStretch);
         ImGui.TableSetupColumn("Roll", ImGuiTableColumnFlags.WidthFixed, 60 * ImGuiHelpers.GlobalScale);
         ImGui.TableSetupColumn("Status", ImGuiTableColumnFlags.WidthFixed, 60 * ImGuiHelpers.GlobalScale);
         ImGui.TableHeadersRow();
-
         foreach (var p in state.Players) {
             ImGui.TableNextRow();
             ImGui.TableNextColumn(); ImGui.Text(PlayerName.Short(p));
             ImGui.TableNextColumn();
-            if (state.CurrentRoundRolls.TryGetValue(p, out var roll)) ImGui.Text($"{roll}");
-            else { using (ImRaii.PushColor(ImGuiCol.Text, Style.Colors.Gray)) ImGui.Text("..."); }
+            if (state.CurrentRoundRolls.TryGetValue(p, out var roll)) {
+                var color = roll <= 20 ? Style.Colors.Red : roll <= 60 ? Style.Colors.Gray : roll <= 90 ? Style.Colors.Green : Style.Colors.Yellow;
+                using (ImRaii.PushColor(ImGuiCol.Text, color)) ImGui.Text($"{roll}");
+            } else { using (ImRaii.PushColor(ImGuiCol.Text, Style.Colors.Gray)) ImGui.Text("..."); }
             ImGui.TableNextColumn();
             var rolled = state.CurrentRoundRolls.ContainsKey(p);
             using (ImRaii.PushColor(ImGuiCol.Text, rolled ? Style.Colors.Green : Style.Colors.Gray))
@@ -139,21 +137,18 @@ public class TavernBrawlWindow : Window {
         ImGui.EndTable();
     }
 
-    private void DrawHistoryTab(TavernBrawlGame game) {
-        using var tab = ImRaii.TabItem("History##TbHistTab");
+    private void DrawHistoryTab(DiceRoyaleGame game) {
+        using var tab = ImRaii.TabItem("History##DrHistTab");
         if (!tab) return;
-
         if (game.MatchHistory.Count == 0) {
             ImGui.Spacing();
             using (ImRaii.PushColor(ImGuiCol.Text, Style.Colors.Gray)) ImGui.Text("No history yet.");
             return;
         }
-
-        if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.TrashAlt, "##TbClearHist", "Ctrl+Click to clear") && ImGui.GetIO().KeyCtrl)
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.TrashAlt, ImUiTone.Danger, "##DrClearHist", "Ctrl+Click to clear") && ImGui.GetIO().KeyCtrl)
             game.MatchHistory.Clear();
         ImGui.Spacing();
-
-        using var table = ImRaii.Table("##TbHistTable", 3, ImGuiTableFlags.RowBg | ImGuiTableFlags.NoSavedSettings);
+        using var table = ImRaii.Table("##DrHistTable", 3, ImGuiTableFlags.RowBg | ImGuiTableFlags.NoSavedSettings);
         if (!table) return;
         ImGui.TableSetupColumn("Time", ImGuiTableColumnFlags.WidthFixed, 55 * ImGuiHelpers.GlobalScale);
         ImGui.TableSetupColumn("Winner", ImGuiTableColumnFlags.WidthStretch);
@@ -167,12 +162,12 @@ public class TavernBrawlWindow : Window {
         }
     }
 
-    private static void DrawPhaseBadge(TavernBrawlState state) {
+    private static void DrawPhaseBadge(DiceRoyaleState state) {
         var (label, color) = state.Phase switch {
-            TavernBrawlPhase.Registering => ("[REGISTRATION]", Style.Colors.Yellow),
-            TavernBrawlPhase.Rolling => ("[ROLLING]", Style.Colors.Green),
-            TavernBrawlPhase.PendingChoice => ("[CHOOSE]", Style.Colors.Orange),
-            TavernBrawlPhase.Finished => ("[FINISHED]", Style.Colors.Gray),
+            DiceRoyalePhase.Registering => ("[REGISTRATION]", Style.Colors.Yellow),
+            DiceRoyalePhase.Rolling => ("[ROLLING]", Style.Colors.Green),
+            DiceRoyalePhase.PendingElimination => ("[CHOOSE]", Style.Colors.Orange),
+            DiceRoyalePhase.Finished => ("[FINISHED]", Style.Colors.Gray),
             _ => ("[IDLE]", Style.Colors.Gray),
         };
         using (ImRaii.PushColor(ImGuiCol.Text, color)) ImGui.Text(label);

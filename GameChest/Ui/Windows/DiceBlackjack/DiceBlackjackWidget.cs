@@ -6,20 +6,16 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
-using Dalamud.Interface.Windowing;
 
-using GameChest.Util.ImGuiExt;
 
 namespace GameChest;
 
-public class DiceBlackjackWindow : Window {
+public class DiceBlackjackWidget : Widget {
     private Plugin Plugin { get; }
     private string _addPlayerInput = string.Empty;
 
-    public DiceBlackjackWindow(Plugin plugin) : base("Dice Blackjack###DiceBlackjackWindow") {
+    public DiceBlackjackWidget(Plugin plugin) {
         Plugin = plugin;
-        Size = ImGuiHelpers.ScaledVector2(480, 400);
-        SizeCondition = ImGuiCond.FirstUseEver;
     }
 
     public override void Draw() {
@@ -37,21 +33,21 @@ public class DiceBlackjackWindow : Window {
 
     private void DrawControls(DiceBlackjackGame game, DiceBlackjackState state) {
         if (state.Phase is DiceBlackjackPhase.Idle or DiceBlackjackPhase.Finished) {
-            if (ImGuiUtil.SuccessButton("Begin Registration##DbjBeginReg")) game.BeginRegistration();
+            if (ImUi.ButtonStyled("Begin Registration##DbjBeginReg", ImUiTone.Success)) game.BeginRegistration();
         } else if (state.Phase == DiceBlackjackPhase.Registering) {
             var canStart = state.Players.Count >= Plugin.Config.DiceBlackjack.MinPlayers;
             using (ImRaii.Disabled(!canStart))
-                if (ImGuiUtil.SuccessButton("Start Game##DbjStart")) game.StartGame();
-            if (!canStart) ImGuiUtil.ToolTip($"Need at least {Plugin.Config.DiceBlackjack.MinPlayers} player(s).");
+                if (ImUi.ButtonStyled("Start Game##DbjStart", ImUiTone.Success)) game.StartGame();
+            if (!canStart) ImUi.ToolTip($"Need at least {Plugin.Config.DiceBlackjack.MinPlayers} player(s).");
         } else if (state.Phase == DiceBlackjackPhase.PlayerTurns) {
             var canStand = state.CurrentPlayer?.DealCount >= 2;
             using (ImRaii.Disabled(!canStand))
-                if (ImGuiUtil.SuccessButton("Stand##DbjStand")) game.Stand();
-            if (!canStand) ImGuiUtil.ToolTip("Player must receive 2 deal cards first.");
+                if (ImUi.ButtonStyled("Stand##DbjStand", ImUiTone.Success)) game.Stand();
+            if (!canStand) ImUi.ToolTip("Player must receive 2 deal cards first.");
         } else if (state.Phase == DiceBlackjackPhase.DealerTurn) {
             var canDraw = state.DealerStatus == PlayerHandStatus.Active;
             using (ImRaii.Disabled(!canDraw))
-                if (ImGuiUtil.SuccessButton("Draw Dealer Card##DbjDraw"))
+                if (ImUi.ButtonStyled("Draw Dealer Card##DbjDraw", ImUiTone.Success))
                     Chat.SendMessage($"/random {Plugin.Config.DiceBlackjack.MaxRoll}");
             ImGui.SameLine();
         }
@@ -59,7 +55,7 @@ public class DiceBlackjackWindow : Window {
         if (state.Phase == DiceBlackjackPhase.DealerTurn) {
             var canStand = state.DealerStatus == PlayerHandStatus.Active;
             using (ImRaii.Disabled(!canStand))
-                if (ImGuiUtil.PrimaryButton("Dealer Stands##DbjDealerStand")) game.DealerStand();
+                if (ImUi.ButtonStyled("Dealer Stands##DbjDealerStand", ImUiTone.Primary)) game.DealerStand();
             ImGui.SameLine();
         }
 
@@ -67,11 +63,11 @@ public class DiceBlackjackWindow : Window {
             ImGui.SameLine();
 
         using (ImRaii.Disabled(!state.IsActive))
-            if (ImGuiUtil.DangerButton("Stop##DbjStop")) game.Stop();
+            if (ImUi.ButtonStyled("Stop##DbjStop", ImUiTone.Danger)) game.Stop();
 
         ImGui.SameLine();
         DrawPhaseBadge(state);
-        ImGuiUtil.HelpMarker("""
+        ImUi.HelpMarker("""
         Players roll /random {maxroll} to join.
         Each player receives 2 cards, then decides Hit or Stand.
         Reach the target without going over to beat the dealer.
@@ -87,15 +83,15 @@ public class DiceBlackjackWindow : Window {
         ImGui.SameLine(ImGui.GetWindowContentRegionMax().X - (btnW * btnCount + spacing * (btnCount - 1) + marginRight));
         if (Plugin.Config.DebugMode) {
             using (ImRaii.Disabled(state.Phase is not (DiceBlackjackPhase.Registering or DiceBlackjackPhase.PlayerTurns or DiceBlackjackPhase.DealerTurn)))
-                if (ImGuiUtil.IconButton(FontAwesomeIcon.Dice, "##DbjSimRoll", "Simulate Roll"))
+                if (ImUi.IconButton(FontAwesomeIcon.Dice, "##DbjSimRoll", "Simulate Roll"))
                     game.SimulateRoll();
             ImGui.SameLine();
         }
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.BookOpen, "##DbjBooking", "Booking Manager")) Plugin.Ui.BookingManagerWindow.Toggle(); ImGui.SameLine(); if (ImGuiUtil.IconButton(FontAwesomeIcon.ClipboardList, "##DbjPhrases", "Phrases"))
-            Plugin.Ui.GamePhrasesWindow.OpenToGame(GameMode.DiceBlackjack);
+        if (ImUi.IconButton(FontAwesomeIcon.BookOpen, "##DbjBooking", "Booking Manager")) Plugin.Ui.OpenPage(Pages.Booking); ImGui.SameLine(); if (ImUi.IconButton(FontAwesomeIcon.ClipboardList, "##DbjPhrases", "Phrases"))
+            Plugin.Ui.OpenPhrases(GameMode.DiceBlackjack);
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Cog, "##DbjSettings", "Settings"))
-            Plugin.Ui.DiceBlackjackSettingsWindow.Toggle();
+        if (ImUi.IconButton(FontAwesomeIcon.Cog, "##DbjSettings", "Settings"))
+            Plugin.Ui.Windows.Toggle<DiceBlackjackSettingsWindow>();
     }
 
     private void DrawGameContent(DiceBlackjackGame game, DiceBlackjackState state) {

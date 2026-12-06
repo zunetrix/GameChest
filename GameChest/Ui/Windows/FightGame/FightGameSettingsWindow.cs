@@ -6,11 +6,10 @@ using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 
 using GameChest.Extensions;
-using GameChest.Util.ImGuiExt;
 
 namespace GameChest;
 
-public class FightGameSettingsWindow : Window {
+public class FightGameSettingsWindow : ThemedWindow {
     private Plugin Plugin { get; }
 
     private string _newPresetName = string.Empty;
@@ -30,7 +29,7 @@ public class FightGameSettingsWindow : Window {
     public override void Draw() {
         var cfg = Plugin.Config.FightGame;
 
-        using (ImGuiGroupPanel.BeginGroupPanel("Stats")) {
+        using (ImUi.GroupPanel("Stats")) {
             var w = 150f * ImGuiHelpers.GlobalScale;
 
             ImGui.AlignTextToFramePadding();
@@ -70,7 +69,7 @@ public class FightGameSettingsWindow : Window {
 
         ImGui.Spacing();
 
-        using (ImGuiGroupPanel.BeginGroupPanel("Fight")) {
+        using (ImUi.GroupPanel("Fight")) {
             ImGui.AlignTextToFramePadding();
             ImGui.Text("Max Roll");
             ImGui.SameLine();
@@ -98,7 +97,7 @@ public class FightGameSettingsWindow : Window {
                 cfg.RegisterByPhrase = registerByPhrase;
                 Plugin.Config.Save();
             }
-            ImGuiUtil.HelpMarker("Players type the join phrase in chat to register.");
+            ImUi.HelpMarker("Players type the join phrase in chat to register.");
 
             ImGui.Spacing();
             using (ImRaii.Disabled(!cfg.RegisterByPhrase)) {
@@ -114,12 +113,12 @@ public class FightGameSettingsWindow : Window {
                 cfg.RegisterByRoll = registerByRoll;
                 Plugin.Config.Save();
             }
-            ImGuiUtil.HelpMarker("Players register by using /random with any value, like the Death Roll Tournament.");
+            ImUi.HelpMarker("Players register by using /random with any value, like the Death Roll Tournament.");
         }
 
         ImGui.Spacing();
 
-        using (ImGuiGroupPanel.BeginGroupPanel("Timers")) {
+        using (ImUi.GroupPanel("Timers")) {
             ImGui.SetNextItemWidth(100f * ImGuiHelpers.GlobalScale);
             var regReminder = cfg.RegistrationReminderSeconds;
             if (ImGui.InputFloat("Registration Reminder (s)##RegReminder", ref regReminder, 1f, 10f, "%.0f")) {
@@ -147,7 +146,7 @@ public class FightGameSettingsWindow : Window {
     }
 
     private void DrawPresets(Configuration.FightGameConfiguration cfg) {
-        using (ImGuiGroupPanel.BeginGroupPanel("Presets")) {
+        using (ImUi.GroupPanel("Presets")) {
             if (cfg.Presets.Count == 0) {
                 ImGui.TextDisabled("(no presets saved)");
             } else {
@@ -163,18 +162,18 @@ public class FightGameSettingsWindow : Window {
                     ImGui.EndCombo();
                 }
                 ImGui.SameLine();
-                if (ImGuiUtil.SuccessButton("Apply##ApplyPreset") && _selectedPresetIdx >= 0) {
+                if (ImUi.ButtonStyled("Apply##ApplyPreset", ImUiTone.Success) && _selectedPresetIdx >= 0) {
                     cfg.ApplyPreset(cfg.Presets[_selectedPresetIdx]);
                     cfg.ActivePresetIndex = _selectedPresetIdx;
                     Plugin.Config.Save();
                 }
                 ImGui.SameLine();
-                if (ImGuiUtil.DangerButton("Delete##DeletePreset") && _selectedPresetIdx >= 0 && ImGui.GetIO().KeyCtrl) {
+                if (ImUi.ButtonStyled("Delete##DeletePreset", ImUiTone.Danger) && _selectedPresetIdx >= 0 && ImGui.GetIO().KeyCtrl) {
                     cfg.Presets.RemoveAtSafe(_selectedPresetIdx);
                     if (_selectedPresetIdx >= cfg.Presets.Count) _selectedPresetIdx = -1;
                     Plugin.Config.Save();
                 }
-                ImGuiUtil.ToolTip("Ctrl+Click to delete.");
+                ImUi.ToolTip("Ctrl+Click to delete.");
             }
 
             ImGui.Spacing();

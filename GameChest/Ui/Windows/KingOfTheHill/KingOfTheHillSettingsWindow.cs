@@ -5,11 +5,10 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 
-using GameChest.Util.ImGuiExt;
 
 namespace GameChest;
 
-public class KingOfTheHillSettingsWindow : Window {
+public class KingOfTheHillSettingsWindow : ThemedWindow {
     private Plugin Plugin { get; }
 
     public KingOfTheHillSettingsWindow(Plugin plugin) : base("King of the Hill - Settings###KingOfTheHillSettingsWindow") {
@@ -20,7 +19,7 @@ public class KingOfTheHillSettingsWindow : Window {
 
     public override void Draw() {
         var cfg = Plugin.Config.KingOfTheHill;
-        using (ImGuiGroupPanel.BeginGroupPanel("General")) {
+        using (ImUi.GroupPanel("General")) {
             var outChannel = cfg.OutputChannel;
             if (OutputChannelCombo.Draw("##KothOutput", ref outChannel, 180f * ImGuiHelpers.GlobalScale)) {
                 cfg.OutputChannel = outChannel;
@@ -44,7 +43,7 @@ public class KingOfTheHillSettingsWindow : Window {
                 cfg.CrownHoldRounds = Math.Clamp(holdRounds, 1, 20);
                 Plugin.Config.Save();
             }
-            ImGuiUtil.HelpMarker("Rounds the king must hold the crown to win.");
+            ImUi.HelpMarker("Rounds the king must hold the crown to win.");
         }
     }
 }

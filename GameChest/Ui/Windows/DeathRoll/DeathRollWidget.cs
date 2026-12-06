@@ -5,21 +5,14 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
-using Dalamud.Interface.Windowing;
 
 namespace GameChest;
 
-public class DeathRollWindow : Window {
+public class DeathRollWidget : Widget {
     private Plugin Plugin { get; }
 
-    public DeathRollWindow(Plugin plugin)
-        : base("Death Roll###DeathRollWindow") {
+    public DeathRollWidget(Plugin plugin) {
         Plugin = plugin;
-        Size = ImGuiHelpers.ScaledVector2(440, 380);
-        SizeCondition = ImGuiCond.FirstUseEver;
-        SizeConstraints = new WindowSizeConstraints {
-            MinimumSize = ImGuiHelpers.ScaledVector2(100, 100),
-        };
     }
 
     public override void Draw() {
@@ -44,28 +37,28 @@ public class DeathRollWindow : Window {
     private void DrawControls(DeathRollGame dr, DeathRollState state) {
         // Start
         using (ImRaii.Disabled(state.Phase == DeathRollPhase.Active))
-            if (ImGuiUtil.SuccessButton("Start##DrStart"))
+            if (ImUi.ButtonStyled("Start##DrStart", ImUiTone.Success))
                 dr.Start();
 
         ImGui.SameLine();
 
         // Stop
         using (ImRaii.Disabled(state.Phase != DeathRollPhase.Active))
-            if (ImGuiUtil.DangerButton("Stop##DrStop"))
+            if (ImUi.ButtonStyled("Stop##DrStop", ImUiTone.Danger))
                 dr.Stop();
 
         ImGui.SameLine();
 
         // New Round
         using (ImRaii.Disabled(state.Phase == DeathRollPhase.Idle))
-            if (ImGuiUtil.PrimaryButton("New Round##DrNewRound"))
+            if (ImUi.ButtonStyled("New Round##DrNewRound", ImUiTone.Primary))
                 dr.RestartMatch();
 
         ImGui.SameLine();
 
         if (ImGui.Button("Reset##DrReset") && ImGui.GetIO().KeyCtrl)
             dr.Reset();
-        ImGuiUtil.ToolTip("Ctrl + Click to reset");
+        ImUi.ToolTip("Ctrl + Click to reset");
 
         // Status badge
         ImGui.SameLine();
@@ -76,7 +69,7 @@ public class DeathRollWindow : Window {
         };
         using (ImRaii.PushColor(ImGuiCol.Text, color))
             ImGui.Text(label);
-        ImGuiUtil.HelpMarker("""
+        ImUi.HelpMarker("""
             Two players trade rolls in a decreasing chain.
             • First player rolls /random {max} to start.
             • Next player must roll /random {last_result}.
@@ -92,15 +85,15 @@ public class DeathRollWindow : Window {
         ImGui.SameLine(ImGui.GetWindowContentRegionMax().X - (btnW * btnCount + spacing * (btnCount - 1) + marginRight));
         if (Plugin.Config.DebugMode) {
             using (ImRaii.Disabled(!state.IsActive))
-                if (ImGuiUtil.IconButton(FontAwesomeIcon.Dice, "##DrSimRoll", "Simulate Roll"))
+                if (ImUi.IconButton(FontAwesomeIcon.Dice, "##DrSimRoll", "Simulate Roll"))
                     dr.SimulateRoll();
             ImGui.SameLine();
         }
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.BookOpen, "##DrBooking", "Booking Manager")) Plugin.Ui.BookingManagerWindow.Toggle(); ImGui.SameLine(); if (ImGuiUtil.IconButton(FontAwesomeIcon.ClipboardList, "##DrPhrases", "Phrases"))
-            Plugin.Ui.GamePhrasesWindow.OpenToGame(GameMode.DeathRoll);
+        if (ImUi.IconButton(FontAwesomeIcon.BookOpen, "##DrBooking", "Booking Manager")) Plugin.Ui.OpenPage(Pages.Booking); ImGui.SameLine(); if (ImUi.IconButton(FontAwesomeIcon.ClipboardList, "##DrPhrases", "Phrases"))
+            Plugin.Ui.OpenPhrases(GameMode.DeathRoll);
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Cog, "##DrSettings", "Settings"))
-            Plugin.Ui.DeathRollSettingsWindow.Toggle();
+        if (ImUi.IconButton(FontAwesomeIcon.Cog, "##DrSettings", "Settings"))
+            Plugin.Ui.Windows.Toggle<DeathRollSettingsWindow>();
     }
 
     private void DrawRollTab(DeathRollGame dr, DeathRollState state) {
@@ -177,7 +170,7 @@ public class DeathRollWindow : Window {
             return;
         }
 
-        if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.TrashAlt, "##DrClearHistory", "Ctrl+Click to clear history") && ImGui.GetIO().KeyCtrl)
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.TrashAlt, ImUiTone.Danger, "##DrClearHistory", "Ctrl+Click to clear history") && ImGui.GetIO().KeyCtrl)
             dr.MatchHistory.Clear();
         ImGui.Spacing();
 

@@ -8,14 +8,13 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
-using Dalamud.Interface.Windowing;
 
 using GameChest.Extensions;
 using GameChest.Resources;
 
 namespace GameChest;
 
-public class BlocklistWindow : Window {
+public class BlocklistWidget : Widget {
     private Plugin Plugin { get; }
 
     private string _inputName = string.Empty;
@@ -23,16 +22,11 @@ public class BlocklistWindow : Window {
     private string? _duplicateWarning;
     private List<string> _filtered = new();
 
-    public BlocklistWindow(Plugin plugin) : base($"{Plugin.Name} Blocklist###BlocklistWindow") {
+    public BlocklistWidget(Plugin plugin) {
         Plugin = plugin;
-        Size = ImGuiHelpers.ScaledVector2(350, 350);
-        SizeCondition = ImGuiCond.FirstUseEver;
-        SizeConstraints = new WindowSizeConstraints {
-            MinimumSize = ImGuiHelpers.ScaledVector2(100, 100),
-        };
     }
 
-    public override void OnOpen() => Search();
+    public override void OnShow() => Search();
 
     private void Search() {
         _filtered = string.IsNullOrWhiteSpace(_searchString)
@@ -73,11 +67,11 @@ public class BlocklistWindow : Window {
                 ImGui.TextUnformatted(entry);
 
                 ImGui.TableNextColumn();
-                if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.Trash, "##del", "Remove")) {
+                if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, "##del", "Remove")) {
                     if (ImGui.GetIO().KeyCtrl)
                         deleteEntry = entry;
                 }
-                ImGuiUtil.ToolTip("Ctrl+Click to remove.");
+                ImUi.ToolTip("Ctrl+Click to remove.");
 
                 ImGui.PopID();
             }
@@ -96,7 +90,7 @@ public class BlocklistWindow : Window {
 
     private void DrawHeader() {
         if (_duplicateWarning != null)
-            ImGuiUtil.DrawColoredBanner(_duplicateWarning, Style.Colors.Red);
+            ImUi.DrawColoredBanner(_duplicateWarning, Style.Colors.Red);
 
         if (ImGui.InputTextWithHint("##BlocklistSearch", Language.SearchInputLabel, ref _searchString, 255, ImGuiInputTextFlags.AutoSelectAll))
             Search();
@@ -108,7 +102,7 @@ public class BlocklistWindow : Window {
             Plugin.Config.IsBlockListActive = isActive;
             Plugin.Config.Save();
         }
-        ImGuiUtil.HelpMarker("When enabled, players on this list will have all their roll and chat interactions ignored. They cannot register for any game.");
+        ImUi.HelpMarker("When enabled, players on this list will have all their roll and chat interactions ignored. They cannot register for any game.");
 
         ImGui.Spacing();
 
@@ -122,7 +116,7 @@ public class BlocklistWindow : Window {
             _duplicateWarning = null;
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Crosshairs, "##AddFromTargetBtn", "Add from target")) {
+        if (ImUi.IconButton(FontAwesomeIcon.Crosshairs, "##AddFromTargetBtn", "Add from target")) {
             var fullName = GameTargetManager.GetTargetPlayerFullName();
             if (fullName != null)
                 TryAdd(fullName);
@@ -137,7 +131,7 @@ public class BlocklistWindow : Window {
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.TrashAlt, "##ClearBlocklistBtn", Language.ConfirmationInstructionTooltip)) {
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.TrashAlt, ImUiTone.Danger, "##ClearBlocklistBtn", Language.ConfirmationInstructionTooltip)) {
             if (ImGui.GetIO().KeyCtrl) {
                 Plugin.Config.Blocklist.Clear();
                 Plugin.Config.Save();

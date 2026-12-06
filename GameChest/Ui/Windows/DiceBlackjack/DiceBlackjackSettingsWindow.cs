@@ -5,11 +5,10 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 
-using GameChest.Util.ImGuiExt;
 
 namespace GameChest;
 
-public class DiceBlackjackSettingsWindow : Window {
+public class DiceBlackjackSettingsWindow : ThemedWindow {
     private Plugin Plugin { get; }
 
     public DiceBlackjackSettingsWindow(Plugin plugin) : base("Dice Blackjack - Settings###DiceBlackjackSettingsWindow") {
@@ -21,7 +20,7 @@ public class DiceBlackjackSettingsWindow : Window {
     public override void Draw() {
         var cfg = Plugin.Config.DiceBlackjack;
 
-        using (ImGuiGroupPanel.BeginGroupPanel("General")) {
+        using (ImUi.GroupPanel("General")) {
             var outChannel = cfg.OutputChannel;
             if (OutputChannelCombo.Draw("##DbjOutput", ref outChannel, 180f * ImGuiHelpers.GlobalScale)) {
                 cfg.OutputChannel = outChannel;
@@ -34,7 +33,7 @@ public class DiceBlackjackSettingsWindow : Window {
                 cfg.MaxRoll = Math.Clamp(maxRoll, 2, 9999);
                 Plugin.Config.Save();
             }
-            ImGuiUtil.ToolTip("The /random value used for each card draw.\nDefault 13 = standard blackjack deck (A, 2-10, J, Q, K).");
+            ImUi.ToolTip("The /random value used for each card draw.\nDefault 13 = standard blackjack deck (A, 2-10, J, Q, K).");
 
             ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
             var target = cfg.TargetPoints;
@@ -42,7 +41,7 @@ public class DiceBlackjackSettingsWindow : Window {
                 cfg.TargetPoints = Math.Clamp(target, 3, 9999);
                 Plugin.Config.Save();
             }
-            ImGuiUtil.ToolTip("Score limit — going over this busts the player. Default: 21.");
+            ImUi.ToolTip("Score limit — going over this busts the player. Default: 21.");
 
             ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
             var dealerStand = cfg.DealerStandAt;
@@ -50,7 +49,7 @@ public class DiceBlackjackSettingsWindow : Window {
                 cfg.DealerStandAt = Math.Clamp(dealerStand, 1, cfg.TargetPoints);
                 Plugin.Config.Save();
             }
-            ImGuiUtil.ToolTip("The dealer will keep drawing until reaching this total. Default: 17.");
+            ImUi.ToolTip("The dealer will keep drawing until reaching this total. Default: 17.");
 
             ImGui.SetNextItemWidth(80f * ImGuiHelpers.GlobalScale);
             var minPlayers = cfg.MinPlayers;
@@ -64,7 +63,7 @@ public class DiceBlackjackSettingsWindow : Window {
                 cfg.CardMapping = cardMapping;
                 Plugin.Config.Save();
             }
-            ImGuiUtil.ToolTip("When enabled with Max Roll 13:\n  1 = Ace (1 or 11)\n  11 = Jack (10)\n  12 = Queen (10)\n  13 = King (10)");
+            ImUi.ToolTip("When enabled with Max Roll 13:\n  1 = Ace (1 or 11)\n  11 = Jack (10)\n  12 = Queen (10)\n  13 = King (10)");
         }
     }
 }

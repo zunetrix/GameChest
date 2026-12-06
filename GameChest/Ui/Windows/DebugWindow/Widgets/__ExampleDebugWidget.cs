@@ -1,12 +1,13 @@
 namespace GameChest.Debug;
 
 public sealed class ExampleDebugWidget : Widget {
-    public override string Title => "Example Debug Widget";
+    private readonly Plugin _plugin;
 
-    public ExampleDebugWidget(WidgetContext ctx) : base(ctx) {
+    public ExampleDebugWidget(Plugin plugin) {
+        _plugin = plugin;
     }
 
     public override void Draw() {
-        DalamudApi.PluginLog.Debug($"{Context.Plugin.Config.AllowResize}");
+        DalamudApi.PluginLog.Debug($"{_plugin.Config.AllowResize}");
     }
 }

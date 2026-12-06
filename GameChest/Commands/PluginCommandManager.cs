@@ -85,29 +85,29 @@ public class PluginCommandManager : IDisposable {
             var subcommand = parsedArgs[0];
             switch (subcommand) {
                 case "settings":
-                    Plugin.Ui.SettingsWindow.Toggle();
+                    Plugin.Ui.ToggleSettings();
                     break;
                 case "prizeroll":
-                    Plugin.Ui.PrizeRollWindow.Toggle();
+                    Plugin.Ui.TogglePage(Pages.PrizeRoll);
                     break;
                 case "fightclub":
-                    Plugin.Ui.FightGameWindow.Toggle();
+                    Plugin.Ui.TogglePage(Pages.FightGame);
                     break;
                 case "deathroll":
-                    Plugin.Ui.DeathRollWindow.Toggle();
+                    Plugin.Ui.TogglePage(Pages.DeathRoll);
                     break;
                 case "deathrolltournament":
-                    Plugin.Ui.DeathRollTournamentWindow.Toggle();
+                    Plugin.Ui.TogglePage(Pages.DeathRollTournament);
                     break;
                 case "wordguess":
-                    Plugin.Ui.WordGuessWindow.Toggle();
+                    Plugin.Ui.TogglePage(Pages.WordGuess);
                     break;
                 default:
                     DalamudApi.ChatGui.PrintError($"Unrecognized subcommand: '{subcommand}'");
                     return;
             }
         } else {
-            Plugin.Ui.MainWindow.Toggle();
+            Plugin.Ui.ToggleMainWindow();
         }
     }
 }

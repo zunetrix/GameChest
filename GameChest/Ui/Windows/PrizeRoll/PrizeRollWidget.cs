@@ -6,22 +6,15 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
-using Dalamud.Interface.Windowing;
 
 namespace GameChest;
 
-public class PrizeRollWindow : Window {
+public class PrizeRollWidget : Widget {
     private Plugin Plugin { get; }
 
-    public PrizeRollWindow(Plugin plugin)
-        : base("Prize Roll###PrizeRollWindow") {
+    public PrizeRollWidget(Plugin plugin) {
         Plugin = plugin;
 
-        Size = ImGuiHelpers.ScaledVector2(440, 420);
-        SizeCondition = ImGuiCond.FirstUseEver;
-        SizeConstraints = new WindowSizeConstraints {
-            MinimumSize = ImGuiHelpers.ScaledVector2(100, 100),
-        };
     }
 
     public override void Draw() {
@@ -49,21 +42,21 @@ public class PrizeRollWindow : Window {
     private void DrawControls(PrizeRollGame pr, PrizeRollState state) {
         var cfg = Plugin.Config.PrizeRoll;
         using (ImRaii.Disabled(state.IsActive))
-            if (ImGuiUtil.SuccessButton("Start##StartPrize")) {
+            if (ImUi.ButtonStyled("Start##StartPrize", ImUiTone.Success)) {
                 pr.Start();
             }
 
         ImGui.SameLine();
 
         using (ImRaii.Disabled(!state.IsActive))
-            if (ImGuiUtil.DangerButton("Stop##StopPrize"))
+            if (ImUi.ButtonStyled("Stop##StopPrize", ImUiTone.Danger))
                 pr.Stop();
 
         ImGui.SameLine();
 
         if (ImGui.Button("Reset##ResetPrize") && ImGui.GetIO().KeyCtrl)
             pr.Reset();
-        ImGuiUtil.ToolTip("Ctrl + Click to reset (resets phrase sequence as well)");
+        ImUi.ToolTip("Ctrl + Click to reset (resets phrase sequence as well)");
 
         ImGui.SameLine();
         if (state.IsActive) {
@@ -73,7 +66,7 @@ public class PrizeRollWindow : Window {
             using (ImRaii.PushColor(ImGuiCol.Text, Style.Colors.Gray))
                 ImGui.Text("[IDLE]");
         }
-        ImGuiUtil.HelpMarker("""
+        ImUi.HelpMarker("""
             Players compete by rolling for the best result.
             • GM starts the session and announces the goal.
             • Each player rolls /random once to register their roll.
@@ -88,15 +81,15 @@ public class PrizeRollWindow : Window {
         ImGui.SameLine(ImGui.GetWindowContentRegionMax().X - (btnW * btnCount + spacing * (btnCount - 1) + marginRight));
         if (Plugin.Config.DebugMode) {
             using (ImRaii.Disabled(!state.IsActive))
-                if (ImGuiUtil.IconButton(FontAwesomeIcon.Dice, "##PrSimRoll", "Simulate Roll"))
+                if (ImUi.IconButton(FontAwesomeIcon.Dice, "##PrSimRoll", "Simulate Roll"))
                     pr.SimulateRoll();
             ImGui.SameLine();
         }
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.ClipboardList, "##PrPhrases", "Phrases"))
-            Plugin.Ui.GamePhrasesWindow.OpenToGame(GameMode.PrizeRollGame);
+        if (ImUi.IconButton(FontAwesomeIcon.ClipboardList, "##PrPhrases", "Phrases"))
+            Plugin.Ui.OpenPhrases(GameMode.PrizeRollGame);
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Cog, "##PrSettings", "Settings"))
-            Plugin.Ui.PrizeRollSettingsWindow.Toggle();
+        if (ImUi.IconButton(FontAwesomeIcon.Cog, "##PrSettings", "Settings"))
+            Plugin.Ui.Windows.Toggle<PrizeRollSettingsWindow>();
     }
 
     private void DrawRollsTab(PrizeRollGame pr, PrizeRollState state) {
@@ -107,7 +100,7 @@ public class PrizeRollWindow : Window {
         var entries = state.Participants.Entries;
 
         using (ImRaii.PushColor(ImGuiCol.Button, Style.Colors.GrassGreen, cfg.UseTimer)) {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Clock, "##PrToggleTimer", "Toggle Timer")) {
+            if (ImUi.IconButton(FontAwesomeIcon.Clock, "##PrToggleTimer", "Toggle Timer")) {
                 cfg.UseTimer = !cfg.UseTimer;
                 Plugin.Config.Save();
             }
@@ -210,7 +203,7 @@ public class PrizeRollWindow : Window {
             return;
         }
 
-        if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.TrashAlt, "##PrClearHistory", "Ctrl+Click to clear history") && ImGui.GetIO().KeyCtrl)
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.TrashAlt, ImUiTone.Danger, "##PrClearHistory", "Ctrl+Click to clear history") && ImGui.GetIO().KeyCtrl)
             pr.MatchHistory.Clear();
         ImGui.Spacing();
 

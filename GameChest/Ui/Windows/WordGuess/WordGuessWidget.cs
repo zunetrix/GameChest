@@ -6,17 +6,14 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
-using Dalamud.Interface.Windowing;
 
 namespace GameChest;
 
-public class WordGuessWindow : Window {
+public class WordGuessWidget : Widget {
     private Plugin Plugin { get; }
 
-    public WordGuessWindow(Plugin plugin) : base("Word Guess###WordGuessWindow") {
+    public WordGuessWidget(Plugin plugin) {
         Plugin = plugin;
-        Size = ImGuiHelpers.ScaledVector2(480, 420);
-        SizeCondition = ImGuiCond.FirstUseEver;
     }
 
     public override void Draw() {
@@ -45,8 +42,8 @@ public class WordGuessWindow : Window {
 
         // Start (enabled when Idle or Done)
         using (ImRaii.Disabled(state.IsActive || noQuestions))
-            if (ImGuiUtil.SuccessButton("Start##WgStart")) wg.Start();
-        if (noQuestions) ImGuiUtil.ToolTip("Enable at least one question in the Question List first.");
+            if (ImUi.ButtonStyled("Start##WgStart", ImUiTone.Success)) wg.Start();
+        if (noQuestions) ImUi.ToolTip("Enable at least one question in the Question List first.");
 
         // Next / Skip (only when Active)
         if (state.IsActive) {
@@ -59,11 +56,11 @@ public class WordGuessWindow : Window {
 
         // Stop (enabled when Active)
         using (ImRaii.Disabled(!state.IsActive))
-            if (ImGuiUtil.DangerButton("Stop##WgStop")) wg.Stop();
+            if (ImUi.ButtonStyled("Stop##WgStop", ImUiTone.Danger)) wg.Stop();
 
         ImGui.SameLine();
         DrawPhaseBadge(state);
-        ImGuiUtil.HelpMarker("""
+        ImUi.HelpMarker("""
             Players race to type the correct answer in chat.
             • GM starts a session - questions are announced one by one.
             • First player to type the exact answer wins the round.
@@ -81,18 +78,18 @@ public class WordGuessWindow : Window {
 
         if (Plugin.Config.DebugMode) {
             using (ImRaii.Disabled(!state.IsActive || state.RoundEnded))
-                if (ImGuiUtil.IconButton(FontAwesomeIcon.Dice, "##WgSimAnswer", "Simulate correct answer"))
+                if (ImUi.IconButton(FontAwesomeIcon.Dice, "##WgSimAnswer", "Simulate correct answer"))
                     wg.SimulateAnswer();
             ImGui.SameLine();
         }
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Book, "##WgQuestions", "Question List"))
-            Plugin.Ui.WordGuessQuestionListWindow.Toggle();
+        if (ImUi.IconButton(FontAwesomeIcon.Book, "##WgQuestions", "Question List"))
+            Plugin.Ui.Windows.Toggle<WordGuessQuestionListWindow>();
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.BookOpen, "##WgBooking", "Booking Manager")) Plugin.Ui.BookingManagerWindow.Toggle(); ImGui.SameLine(); if (ImGuiUtil.IconButton(FontAwesomeIcon.ClipboardList, "##WgPhrases", "Phrases"))
-            Plugin.Ui.GamePhrasesWindow.OpenToGame(GameMode.WordGuessGame);
+        if (ImUi.IconButton(FontAwesomeIcon.BookOpen, "##WgBooking", "Booking Manager")) Plugin.Ui.OpenPage(Pages.Booking); ImGui.SameLine(); if (ImUi.IconButton(FontAwesomeIcon.ClipboardList, "##WgPhrases", "Phrases"))
+            Plugin.Ui.OpenPhrases(GameMode.WordGuessGame);
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Cog, "##WgSettings", "Settings"))
-            Plugin.Ui.WordGuessSettingsWindow.Toggle();
+        if (ImUi.IconButton(FontAwesomeIcon.Cog, "##WgSettings", "Settings"))
+            Plugin.Ui.Windows.Toggle<WordGuessSettingsWindow>();
     }
 
     private void DrawGameTab(WordGuessGame wg, WordGuessState state) {
@@ -133,7 +130,7 @@ public class WordGuessWindow : Window {
                 ImGui.Text(q.Answer);
             ImGui.SameLine();
             using (ImRaii.Disabled(!state.IsActive || state.RoundEnded))
-                if (ImGuiUtil.IconButton(FontAwesomeIcon.PaperPlane, "##WgSendAnswer", "Send answer to chat"))
+                if (ImUi.IconButton(FontAwesomeIcon.PaperPlane, "##WgSendAnswer", "Send answer to chat"))
                     wg.PublishAnswer();
 
             // Hint row with manual send button
@@ -153,7 +150,7 @@ public class WordGuessWindow : Window {
                 }
                 ImGui.SameLine();
                 using (ImRaii.Disabled(!state.IsActive || state.RoundEnded || state.HintRevealed))
-                    if (ImGuiUtil.IconButton(FontAwesomeIcon.Lightbulb, "##WgSendHint", "Send hint to chat now"))
+                    if (ImUi.IconButton(FontAwesomeIcon.Lightbulb, "##WgSendHint", "Send hint to chat now"))
                         wg.PublishHint();
             }
 
@@ -262,7 +259,7 @@ public class WordGuessWindow : Window {
             return;
         }
 
-        if (ImGuiUtil.DangerIconButton(FontAwesomeIcon.TrashAlt, "##WgClearHistory", "Ctrl+Click to clear history")
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.TrashAlt, ImUiTone.Danger, "##WgClearHistory", "Ctrl+Click to clear history")
             && ImGui.GetIO().KeyCtrl)
             wg.MatchHistory.Clear();
         ImGui.Spacing();
@@ -315,7 +312,7 @@ public class WordGuessWindow : Window {
                 ImGui.Text($"Time remaining: {(int)rem.TotalMinutes:D2}:{rem.Seconds:D2}");
             ImGui.SameLine();
             using (ImRaii.Disabled(state.RoundEnded))
-                if (ImGuiUtil.IconButton(FontAwesomeIcon.Stop, "##WgStopTimer", "Stop timer"))
+                if (ImUi.IconButton(FontAwesomeIcon.Stop, "##WgStopTimer", "Stop timer"))
                     wg.StopTimer();
         } else {
             var m = timerSecs / 60;
@@ -324,7 +321,7 @@ public class WordGuessWindow : Window {
                 ImGui.Text($"Timer: {m:D2}:{s:D2}  (not started)");
             ImGui.SameLine();
             using (ImRaii.Disabled(state.RoundEnded))
-                if (ImGuiUtil.IconButton(FontAwesomeIcon.Play, "##WgStartTimer", "Start timer"))
+                if (ImUi.IconButton(FontAwesomeIcon.Play, "##WgStartTimer", "Start timer"))
                     wg.StartTimer();
         }
     }

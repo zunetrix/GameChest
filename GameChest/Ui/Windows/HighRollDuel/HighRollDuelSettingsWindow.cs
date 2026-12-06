@@ -5,11 +5,10 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 
-using GameChest.Util.ImGuiExt;
 
 namespace GameChest;
 
-public class HighRollDuelSettingsWindow : Window {
+public class HighRollDuelSettingsWindow : ThemedWindow {
     private Plugin Plugin { get; }
 
     public HighRollDuelSettingsWindow(Plugin plugin) : base("High Roll Duel - Settings###HighRollDuelSettingsWindow") {
@@ -21,7 +20,7 @@ public class HighRollDuelSettingsWindow : Window {
     public override void Draw() {
         var cfg = Plugin.Config.HighRollDuel;
 
-        using (ImGuiGroupPanel.BeginGroupPanel("General")) {
+        using (ImUi.GroupPanel("General")) {
             var outChannel = cfg.OutputChannel;
             if (OutputChannelCombo.Draw("##HrdOutput", ref outChannel, 180f * ImGuiHelpers.GlobalScale)) {
                 cfg.OutputChannel = outChannel;
@@ -47,7 +46,7 @@ public class HighRollDuelSettingsWindow : Window {
                 cfg.AutoCloseRound = autoClose;
                 Plugin.Config.Save();
             }
-            ImGuiUtil.ToolTip("Automatically close the round when all players have rolled.\nDisable to control timing manually with the Close Round button.");
+            ImUi.ToolTip("Automatically close the round when all players have rolled.\nDisable to control timing manually with the Close Round button.");
         }
     }
 }
