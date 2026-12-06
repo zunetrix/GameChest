@@ -49,7 +49,8 @@ internal class ChatWatcher : IDisposable {
         if (!Plugin.Config.ListenToChatMessages) return;
         if (message.IsHandled) return;
 
-        var senderName = SanitizeSenderName(message.Sender.ToString());
+        // "Name@World": strips the icons the game adds to sender names and keeps the world (cross-world senders)
+        var senderName = ChatSender.GetFullName(message);
         if (!AllowedChatTypes.Contains(message.LogKind)
         || !Plugin.Config.ListenedChatTypes.Contains(message.LogKind)
         || (Plugin.Config.IsBlockListActive && Plugin.Config.Blocklist.ContainsPlayer(senderName))
@@ -61,12 +62,6 @@ internal class ChatWatcher : IDisposable {
         var messageString = message.Message.ToString();
 
         Plugin.GameManager.ProcessChatMessage(senderName, messageString, message.LogKind);
-    }
-
-    private static string SanitizeSenderName(string raw) {
-        var i = 0;
-        while (i < raw.Length && !char.IsLetter(raw[i])) i++;
-        return i > 0 ? raw[i..] : raw;
     }
 }
 
